@@ -1,0 +1,1178 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+  <meta name="theme-color" content="#0f766e">
+  <title>テントサウナ入力アプリ</title>
+  <link rel="manifest" href="manifest.json">
+  <link rel="apple-touch-icon" href="icon-192.svg">
+  <script src="https://cdnjs.cloudflare.com/ajax/libs/html2pdf.js/0.10.1/html2pdf.bundle.min.js" defer></script>
+  <style>
+    :root {
+      color-scheme: light;
+      --bg: #f3f7f6;
+      --panel: rgba(255, 255, 255, 0.88);
+      --panel-strong: #ffffff;
+      --text: #12312f;
+      --muted: #5d6f6d;
+      --line: rgba(18, 49, 47, 0.12);
+      --brand: #0f766e;
+      --brand-2: #115e59;
+      --accent: #f59e0b;
+      --danger: #dc2626;
+      --shadow: 0 12px 30px rgba(17, 94, 89, 0.12);
+      --radius: 20px;
+    }
+
+    * { box-sizing: border-box; }
+    html, body { margin: 0; min-height: 100%; }
+    body {
+      font-family: system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif;
+      background:
+        radial-gradient(circle at top left, rgba(15, 118, 110, 0.18), transparent 30%),
+        radial-gradient(circle at top right, rgba(245, 158, 11, 0.16), transparent 24%),
+        linear-gradient(180deg, #f7fbfa 0%, var(--bg) 100%);
+      color: var(--text);
+      -webkit-tap-highlight-color: transparent;
+    }
+
+    button, input, textarea, select { font: inherit; }
+    button { border: 0; }
+
+    .app {
+      width: min(100%, 860px);
+      margin: 0 auto;
+      padding: 16px 14px 96px;
+    }
+
+    .hero {
+      background: linear-gradient(135deg, #0f766e 0%, #115e59 55%, #134e4a 100%);
+      color: #fff;
+      border-radius: 28px;
+      padding: 18px;
+      box-shadow: var(--shadow);
+      position: relative;
+      overflow: hidden;
+    }
+
+    .hero::after {
+      content: "";
+      position: absolute;
+      inset: auto -48px -64px auto;
+      width: 180px;
+      height: 180px;
+      border-radius: 50%;
+      background: rgba(255, 255, 255, 0.12);
+      filter: blur(2px);
+    }
+
+    .hero-top {
+      display: flex;
+      gap: 14px;
+      justify-content: space-between;
+      align-items: flex-start;
+      position: relative;
+      z-index: 1;
+    }
+
+    .hero h1 {
+      margin: 0;
+      font-size: 1.35rem;
+      line-height: 1.2;
+      letter-spacing: 0.02em;
+    }
+
+    .hero p {
+      margin: 8px 0 0;
+      color: rgba(255, 255, 255, 0.84);
+      font-size: 0.92rem;
+      line-height: 1.6;
+    }
+
+    .status {
+      min-width: 110px;
+      text-align: right;
+      font-size: 0.84rem;
+      color: rgba(255, 255, 255, 0.9);
+      background: rgba(255, 255, 255, 0.12);
+      border: 1px solid rgba(255, 255, 255, 0.18);
+      border-radius: 16px;
+      padding: 10px 12px;
+      backdrop-filter: blur(10px);
+    }
+
+    .subnote {
+      display: inline-flex;
+      margin-top: 12px;
+      padding: 8px 12px;
+      border-radius: 999px;
+      background: rgba(255, 255, 255, 0.12);
+      font-size: 0.84rem;
+    }
+
+    .tabs {
+      display: grid;
+      grid-template-columns: repeat(3, 1fr);
+      gap: 10px;
+      margin: 14px 0 18px;
+    }
+
+    .tab {
+      border: 1px solid var(--line);
+      background: rgba(255, 255, 255, 0.68);
+      color: var(--text);
+      border-radius: 16px;
+      padding: 12px 10px;
+      font-weight: 700;
+      box-shadow: 0 4px 14px rgba(17, 94, 89, 0.06);
+    }
+
+    .tab.active {
+      background: linear-gradient(135deg, var(--brand) 0%, var(--brand-2) 100%);
+      color: #fff;
+      border-color: transparent;
+    }
+
+    .content { display: none; animation: fadeIn 0.18s ease-out; }
+    .content.active { display: block; }
+
+    @keyframes fadeIn {
+      from { opacity: 0; transform: translateY(6px); }
+      to { opacity: 1; transform: translateY(0); }
+    }
+
+    .stack { display: grid; gap: 14px; }
+
+    .card {
+      background: var(--panel);
+      backdrop-filter: blur(12px);
+      border: 1px solid rgba(255, 255, 255, 0.7);
+      box-shadow: var(--shadow);
+      border-radius: var(--radius);
+      padding: 16px;
+    }
+
+    .card h2, .card h3 {
+      margin: 0 0 10px;
+      font-size: 1.06rem;
+      line-height: 1.4;
+    }
+
+    .card .hint {
+      margin: -2px 0 12px;
+      color: var(--muted);
+      font-size: 0.88rem;
+      line-height: 1.5;
+    }
+
+    .grid-2 { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 10px; }
+    .grid-4 { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 10px; }
+    .grid-4.narrow { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+
+    .form-group { display: grid; gap: 6px; }
+    .form-group.full { grid-column: 1 / -1; }
+
+    label {
+      font-size: 0.84rem;
+      color: var(--muted);
+      font-weight: 700;
+    }
+
+    input, textarea {
+      width: 100%;
+      border: 1px solid rgba(18, 49, 47, 0.14);
+      border-radius: 14px;
+      background: #fff;
+      color: var(--text);
+      padding: 14px 14px;
+      font-size: 16px;
+      outline: none;
+      box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.55);
+    }
+
+    input:focus, textarea:focus {
+      border-color: rgba(15, 118, 110, 0.55);
+      box-shadow: 0 0 0 4px rgba(15, 118, 110, 0.12);
+    }
+
+    input[type="date"], input[type="time"] { min-height: 48px; }
+    textarea { min-height: 150px; resize: vertical; }
+
+    .actions {
+      display: grid;
+      grid-template-columns: repeat(2, minmax(0, 1fr));
+      gap: 10px;
+    }
+
+    .actions.single { grid-template-columns: 1fr; }
+
+    .btn {
+      min-height: 50px;
+      border-radius: 16px;
+      padding: 12px 14px;
+      font-weight: 800;
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      gap: 8px;
+      transition: transform 0.14s ease, box-shadow 0.14s ease, opacity 0.14s ease;
+    }
+
+    .btn:active { transform: translateY(1px); }
+    .btn-primary { background: linear-gradient(135deg, var(--brand) 0%, #0b6b63 100%); color: #fff; box-shadow: 0 12px 24px rgba(15, 118, 110, 0.22); }
+    .btn-secondary { background: rgba(15, 118, 110, 0.1); color: var(--brand-2); border: 1px solid rgba(15, 118, 110, 0.16); }
+    .btn-ghost { background: rgba(245, 158, 11, 0.12); color: #92400e; border: 1px solid rgba(245, 158, 11, 0.2); }
+    .btn-danger { background: rgba(220, 38, 38, 0.1); color: var(--danger); border: 1px solid rgba(220, 38, 38, 0.18); }
+
+    .summary-grid {
+      display: grid;
+      grid-template-columns: repeat(2, minmax(0, 1fr));
+      gap: 10px;
+      margin-top: 10px;
+    }
+
+    .summary {
+      border-radius: 16px;
+      padding: 12px;
+      background: linear-gradient(180deg, rgba(255,255,255,0.96), rgba(248,250,249,0.94));
+      border: 1px solid rgba(18, 49, 47, 0.08);
+    }
+
+    .summary .label { font-size: 0.78rem; color: var(--muted); margin-bottom: 6px; }
+    .summary .value { font-size: 1.08rem; font-weight: 900; color: var(--text); }
+
+    .figure {
+      border-radius: 18px;
+      padding: 14px;
+      background: linear-gradient(180deg, #fff, rgba(243, 247, 246, 0.92));
+      border: 1px solid rgba(18, 49, 47, 0.1);
+    }
+
+    .figure-row {
+      display: flex;
+      justify-content: space-between;
+      gap: 10px;
+      padding: 10px 0;
+      border-bottom: 1px dashed rgba(18, 49, 47, 0.12);
+      font-size: 0.95rem;
+    }
+
+    .figure-row:last-child { border-bottom: 0; }
+    .figure-row strong { font-size: 1rem; }
+    .figure-total { color: var(--danger); font-weight: 900; }
+
+    .record-list {
+      display: grid;
+      gap: 10px;
+      margin-top: 12px;
+    }
+
+    .record-item {
+      border-radius: 16px;
+      padding: 12px;
+      background: rgba(255, 255, 255, 0.9);
+      border: 1px solid rgba(18, 49, 47, 0.08);
+    }
+
+    .record-head {
+      display: flex;
+      justify-content: space-between;
+      gap: 10px;
+      align-items: baseline;
+      font-weight: 800;
+      margin-bottom: 8px;
+    }
+
+    .record-meta {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 8px;
+      color: var(--muted);
+      font-size: 0.85rem;
+      margin-bottom: 10px;
+    }
+
+    .chips { display: flex; flex-wrap: wrap; gap: 8px; }
+    .chip {
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+      border-radius: 999px;
+      background: rgba(15, 118, 110, 0.08);
+      color: var(--brand-2);
+      border: 1px solid rgba(15, 118, 110, 0.14);
+      padding: 6px 10px;
+      font-size: 0.8rem;
+      font-weight: 700;
+    }
+
+    .empty-state {
+      color: var(--muted);
+      font-size: 0.92rem;
+      background: rgba(15, 118, 110, 0.05);
+      border: 1px dashed rgba(15, 118, 110, 0.18);
+      border-radius: 16px;
+      padding: 14px;
+      line-height: 1.7;
+    }
+
+    .pdf-area {
+      background: #fff;
+      color: #111827;
+      border-radius: 18px;
+      padding: 16px;
+      border: 1px solid #e5e7eb;
+    }
+
+    .pdf-area h3 { margin-top: 0; }
+
+    .pdf-table {
+      width: 100%;
+      border-collapse: collapse;
+      font-size: 0.86rem;
+    }
+
+    .pdf-table th, .pdf-table td {
+      border-bottom: 1px solid #e5e7eb;
+      text-align: left;
+      padding: 8px 6px;
+      vertical-align: top;
+    }
+
+    .footer-space { height: 12px; }
+
+    .bottom-nav {
+      position: fixed;
+      inset: auto 0 0;
+      padding: 10px 12px calc(10px + env(safe-area-inset-bottom));
+      background: linear-gradient(180deg, rgba(243, 247, 246, 0.15) 0%, rgba(243, 247, 246, 0.96) 20%, rgba(243, 247, 246, 1) 100%);
+      backdrop-filter: blur(12px);
+      border-top: 1px solid rgba(18, 49, 47, 0.08);
+    }
+
+    .bottom-nav .nav-inner {
+      width: min(100%, 860px);
+      margin: 0 auto;
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 10px;
+    }
+
+    .toast {
+      position: fixed;
+      left: 50%;
+      bottom: 92px;
+      transform: translateX(-50%);
+      background: rgba(17, 24, 39, 0.92);
+      color: #fff;
+      padding: 12px 14px;
+      border-radius: 14px;
+      box-shadow: 0 16px 28px rgba(17, 24, 39, 0.18);
+      opacity: 0;
+      pointer-events: none;
+      transition: opacity 0.2s ease, transform 0.2s ease;
+      max-width: calc(100vw - 24px);
+      font-size: 0.92rem;
+      line-height: 1.5;
+      z-index: 50;
+    }
+
+    .toast.show {
+      opacity: 1;
+      transform: translateX(-50%) translateY(-4px);
+    }
+
+    @media (min-width: 640px) {
+      .app { padding: 20px 18px 102px; }
+      .hero { padding: 22px; }
+      .hero h1 { font-size: 1.7rem; }
+      .grid-4 { grid-template-columns: repeat(4, minmax(0, 1fr)); }
+      .summary-grid { grid-template-columns: repeat(4, minmax(0, 1fr)); }
+      .tabs { max-width: 560px; }
+    }
+
+    @media print {
+      .bottom-nav, .tabs, .no-print { display: none !important; }
+      body { background: #fff; }
+      .app { width: 100%; padding: 0; }
+      .content { display: block !important; }
+      .card, .hero { box-shadow: none; }
+      .card { page-break-inside: avoid; }
+    }
+  </style>
+</head>
+<body>
+  <div class="app">
+    <header class="hero">
+      <div class="hero-top">
+        <div>
+          <h1>キャンプ運営入力アプリ</h1>
+          <p>温度管理と売上管理を、スマホでそのまま入力できます。来店時の都度入力も、後でまとめて入力する運用も同じ画面で扱えます。</p>
+        </div>
+        <div class="status" id="appStatus">準備中</div>
+      </div>
+      <div class="subnote">AndroidのChromeで開いて、メニューから「ホーム画面に追加」すると使いやすくなります。</div>
+    </header>
+
+    <nav class="tabs no-print" aria-label="画面切り替え">
+      <button type="button" class="tab active" data-tab="temp" onclick="switchTab(event, 'temp')">温度管理</button>
+      <button type="button" class="tab" data-tab="sales" onclick="switchTab(event, 'sales')">売上管理</button>
+      <button type="button" class="tab" data-tab="guide" onclick="switchTab(event, 'guide')">使い方</button>
+    </nav>
+
+    <main>
+      <section id="temp" class="content active">
+        <div class="stack">
+          <article class="card">
+            <h2>温度入力</h2>
+            <p class="hint">その場で1件入力して保存できます。日付を変えながら続けて入力する場合は、入力後に保存して次の記録へ進んでください。</p>
+            <div class="grid-2">
+              <div class="form-group">
+                <label for="tempDate">日付</label>
+                <input type="date" id="tempDate">
+              </div>
+              <div class="form-group">
+                <label for="tempNote">メモ</label>
+                <input type="text" id="tempNote" placeholder="例: 朝9時測定">
+              </div>
+              <div class="form-group">
+                <label for="tentA">テントA</label>
+                <input type="number" id="tentA" inputmode="decimal" placeholder="0">
+              </div>
+              <div class="form-group">
+                <label for="tentB">テントB</label>
+                <input type="number" id="tentB" inputmode="decimal" placeholder="0">
+              </div>
+              <div class="form-group">
+                <label for="tentC">テントC</label>
+                <input type="number" id="tentC" inputmode="decimal" placeholder="0">
+              </div>
+              <div class="form-group">
+                <label for="tentLarge">大型テント</label>
+                <input type="number" id="tentLarge" inputmode="decimal" placeholder="0">
+              </div>
+            </div>
+            <div class="actions" style="margin-top: 12px;">
+              <button type="button" class="btn btn-primary" onclick="saveTemperature()">保存する</button>
+              <button type="button" class="btn btn-secondary" onclick="fillTempToday()">今日に戻す</button>
+            </div>
+          </article>
+
+          <article class="card">
+            <h2>まとめ入力</h2>
+            <p class="hint">過去分をあとからまとめて入力したいときに使います。1行につき1件、カンマ区切りで入力してください。</p>
+            <div class="form-group full">
+              <label for="tempBulk">入力形式</label>
+              <textarea id="tempBulk" placeholder="2026-08-04, 24, 23, 22, 21, 朝点検\n2026-08-05, 25, 24, 23, 22, 夕方"></textarea>
+            </div>
+            <div class="actions">
+              <button type="button" class="btn btn-ghost" onclick="importTemperatureBulk()">複数件を追加</button>
+              <button type="button" class="btn btn-secondary" onclick="clearTemperatureBulk()">入力欄を消す</button>
+            </div>
+          </article>
+
+          <article class="card">
+            <h2>最近の温度記録</h2>
+            <div id="tempSummary" class="summary-grid"></div>
+            <div id="tempRecordList" class="record-list"></div>
+          </article>
+
+          <article class="card">
+            <h2>PDF出力</h2>
+            <p class="hint">この画面の内容をPDFにして残せます。印刷用に整えた一覧をそのまま保存します。</p>
+            <div id="tempPdfArea" class="pdf-area">
+              <h3>温度管理レポート</h3>
+              <div id="tempPdfBody"></div>
+            </div>
+            <div class="actions" style="margin-top: 12px;">
+              <button type="button" class="btn btn-primary" onclick="generatePDF('tempPdfArea', '温度管理')">PDFで出力</button>
+              <button type="button" class="btn btn-secondary" onclick="exportTemperatureJson()">記録をJSON保存</button>
+            </div>
+          </article>
+        </div>
+      </section>
+
+      <section id="sales" class="content">
+        <div class="stack">
+          <article class="card">
+            <h2>売上入力</h2>
+            <p class="hint">人数、売上、値引を入力すると自動で計算します。来店ごとの入力も、あとからまとめて入力する運用もできます。</p>
+            <div class="grid-2">
+              <div class="form-group">
+                <label for="salesDate">日付</label>
+                <input type="date" id="salesDate">
+              </div>
+              <div class="form-group">
+                <label for="salesTime">時刻</label>
+                <input type="time" id="salesTime">
+              </div>
+            </div>
+
+            <div class="card" style="margin-top: 12px; padding: 14px; background: rgba(255,255,255,0.72); box-shadow: none;">
+              <h3>人数</h3>
+              <div class="grid-4">
+                <div class="form-group"><label for="salesMen">男</label><input type="number" id="salesMen" inputmode="numeric" placeholder="0"></div>
+                <div class="form-group"><label for="salesWomen">女</label><input type="number" id="salesWomen" inputmode="numeric" placeholder="0"></div>
+                <div class="form-group"><label for="salesChildren">子供</label><input type="number" id="salesChildren" inputmode="numeric" placeholder="0"></div>
+                <div class="form-group"><label for="salesCamp">キャンプ利用客</label><input type="number" id="salesCamp" inputmode="numeric" placeholder="0"></div>
+              </div>
+            </div>
+
+            <div class="card" style="margin-top: 12px; padding: 14px; background: rgba(255,255,255,0.72); box-shadow: none;">
+              <h3>売上</h3>
+              <div class="grid-2">
+                <div class="form-group"><label for="salesSauna">サウナ売上 A</label><input type="number" id="salesSauna" inputmode="numeric" placeholder="0"></div>
+                <div class="form-group"><label for="salesRental">レンタル売上 B</label><input type="number" id="salesRental" inputmode="numeric" placeholder="0"></div>
+                <div class="form-group"><label for="salesFood">フード&ドリンク売上 C</label><input type="number" id="salesFood" inputmode="numeric" placeholder="0"></div>
+                <div class="form-group"><label for="salesDiscount">値引 D</label><input type="number" id="salesDiscount" inputmode="numeric" placeholder="0"></div>
+                <div class="form-group full"><label for="salesNote">メモ</label><input type="text" id="salesNote" placeholder="例: 夜の利用分を追加"></div>
+              </div>
+            </div>
+
+            <div class="summary-grid" style="margin-top: 14px;">
+              <div class="summary"><div class="label">全体売上 E</div><div class="value" id="salesOutE">0円</div></div>
+              <div class="summary"><div class="label">入村料 F</div><div class="value" id="salesOutF">0円</div></div>
+              <div class="summary"><div class="label">確定売上 G</div><div class="value" id="salesOutG">0円</div></div>
+              <div class="summary"><div class="label">ロイヤリティ H</div><div class="value" id="salesOutH">0円</div></div>
+            </div>
+
+            <div class="actions" style="margin-top: 12px;">
+              <button type="button" class="btn btn-primary" onclick="saveSales()">保存する</button>
+              <button type="button" class="btn btn-secondary" onclick="fillSalesToday()">今日に戻す</button>
+            </div>
+          </article>
+
+          <article class="card">
+            <h2>まとめ入力</h2>
+            <p class="hint">1行につき1件です。日付、人数、売上の順で入力すると複数件をまとめて登録できます。</p>
+            <div class="form-group full">
+              <label for="salesBulk">入力形式</label>
+              <textarea id="salesBulk" placeholder="2026-08-04, 12, 8, 3, 4, 26000, 4000, 12000, 1000, 朝の集計\n2026-08-05, 9, 10, 2, 3, 22000, 3000, 9000, 500, 夜の分"></textarea>
+            </div>
+            <div class="actions">
+              <button type="button" class="btn btn-ghost" onclick="importSalesBulk()">複数件を追加</button>
+              <button type="button" class="btn btn-secondary" onclick="clearSalesBulk()">入力欄を消す</button>
+            </div>
+          </article>
+
+          <article class="card">
+            <h2>最近の売上記録</h2>
+            <div id="salesSummary" class="summary-grid"></div>
+            <div id="salesRecordList" class="record-list"></div>
+          </article>
+
+          <article class="card">
+            <h2>PDF出力</h2>
+            <p class="hint">売上の記録と計算結果をまとめてPDF化できます。</p>
+            <div id="salesPdfArea" class="pdf-area">
+              <h3>売上管理レポート</h3>
+              <div id="salesPdfBody"></div>
+            </div>
+            <div class="actions" style="margin-top: 12px;">
+              <button type="button" class="btn btn-primary" onclick="generatePDF('salesPdfArea', '売上管理')">PDFで出力</button>
+              <button type="button" class="btn btn-secondary" onclick="exportSalesJson()">記録をJSON保存</button>
+            </div>
+          </article>
+        </div>
+      </section>
+
+      <section id="guide" class="content">
+        <div class="stack">
+          <article class="card">
+            <h2>使い方</h2>
+            <div class="empty-state">
+              <p>1. Chromeでこの画面を開きます。</p>
+              <p>2. メニューから「ホーム画面に追加」を選びます。</p>
+              <p>3. 温度管理と売上管理を、来店時にそのまま入力できます。</p>
+              <p>4. まとめ入力欄にカンマ区切りで貼り付けると、あとから一気に登録できます。</p>
+              <p>5. PDF出力ボタンで、記録を保存したり共有したりできます。</p>
+            </div>
+          </article>
+
+          <article class="card">
+            <h2>Androidでのおすすめ運用</h2>
+            <div class="chips">
+              <span class="chip">来店時は1件ずつ保存</span>
+              <span class="chip">閉店後にまとめ入力</span>
+              <span class="chip">履歴は端末に保存</span>
+              <span class="chip">PDFで月次管理</span>
+            </div>
+          </article>
+        </div>
+      </section>
+    </main>
+  </div>
+
+  <div class="bottom-nav no-print">
+    <div class="nav-inner">
+      <button type="button" class="btn btn-primary" onclick="switchTabById('temp')">温度管理</button>
+      <button type="button" class="btn btn-secondary" onclick="switchTabById('sales')">売上管理</button>
+    </div>
+  </div>
+
+  <div class="toast" id="toast"></div>
+
+  <script>
+    const STORAGE_KEYS = {
+      tempRecords: 'campTempRecords',
+      salesRecords: 'campSalesRecords',
+      tempDraft: 'campTempDraft',
+      salesDraft: 'campSalesDraft'
+    };
+
+    const yenFormatter = new Intl.NumberFormat('ja-JP');
+    const dateFormatter = new Intl.DateTimeFormat('ja-JP', { year: 'numeric', month: '2-digit', day: '2-digit', weekday: 'short' });
+    const timeFormatter = new Intl.DateTimeFormat('ja-JP', { hour: '2-digit', minute: '2-digit' });
+    const MAX_RECORDS = 40;
+
+    const tempFields = ['tempDate', 'tempNote', 'tentA', 'tentB', 'tentC', 'tentLarge'];
+    const salesFields = ['salesDate', 'salesTime', 'salesMen', 'salesWomen', 'salesChildren', 'salesCamp', 'salesSauna', 'salesRental', 'salesFood', 'salesDiscount', 'salesNote'];
+
+    let tempRecords = loadJson(STORAGE_KEYS.tempRecords, []);
+    let salesRecords = loadJson(STORAGE_KEYS.salesRecords, []);
+
+    document.addEventListener('DOMContentLoaded', () => {
+      registerServiceWorker();
+      setDefaultDateTime();
+      restoreDrafts();
+      bindAutoSave();
+      calculateSales();
+      renderAll();
+      updateStatus();
+    });
+
+    function registerServiceWorker() {
+      if ('serviceWorker' in navigator) {
+        navigator.serviceWorker.register('./sw.js').catch(() => {});
+      }
+    }
+
+    function setDefaultDateTime() {
+      const now = new Date();
+      const today = now.toISOString().slice(0, 10);
+      const time = now.toTimeString().slice(0, 5);
+
+      if (!document.getElementById('tempDate').value) document.getElementById('tempDate').value = today;
+      if (!document.getElementById('salesDate').value) document.getElementById('salesDate').value = today;
+      if (!document.getElementById('salesTime').value) document.getElementById('salesTime').value = time;
+    }
+
+    function fillTempToday() {
+      document.getElementById('tempDate').value = new Date().toISOString().slice(0, 10);
+      saveDraft(STORAGE_KEYS.tempDraft, readTempForm());
+      showToast('温度入力の日付を今日に戻しました。');
+    }
+
+    function fillSalesToday() {
+      const now = new Date();
+      document.getElementById('salesDate').value = now.toISOString().slice(0, 10);
+      document.getElementById('salesTime').value = now.toTimeString().slice(0, 5);
+      saveDraft(STORAGE_KEYS.salesDraft, readSalesForm());
+      showToast('売上入力の日付と時刻を今日に戻しました。');
+    }
+
+    function switchTab(event, tabId) {
+      switchTabById(tabId);
+      if (event && event.currentTarget) {
+        document.querySelectorAll('.tab').forEach((el) => el.classList.remove('active'));
+        event.currentTarget.classList.add('active');
+      }
+    }
+
+    function switchTabById(tabId) {
+      document.querySelectorAll('.content').forEach((el) => el.classList.remove('active'));
+      document.getElementById(tabId).classList.add('active');
+      document.querySelectorAll('.tab').forEach((el) => el.classList.toggle('active', el.dataset.tab === tabId));
+    }
+
+    function bindAutoSave() {
+      tempFields.forEach((id) => {
+        document.getElementById(id).addEventListener('input', () => saveDraft(STORAGE_KEYS.tempDraft, readTempForm()));
+      });
+      salesFields.forEach((id) => {
+        document.getElementById(id).addEventListener('input', () => {
+          calculateSales();
+          saveDraft(STORAGE_KEYS.salesDraft, readSalesForm());
+        });
+      });
+    }
+
+    function readTempForm() {
+      return {
+        date: document.getElementById('tempDate').value,
+        note: document.getElementById('tempNote').value.trim(),
+        tentA: toNumber('tentA'),
+        tentB: toNumber('tentB'),
+        tentC: toNumber('tentC'),
+        tentLarge: toNumber('tentLarge')
+      };
+    }
+
+    function readSalesForm() {
+      const sales = getSalesCalculations();
+      return {
+        date: document.getElementById('salesDate').value,
+        time: document.getElementById('salesTime').value,
+        men: toNumber('salesMen'),
+        women: toNumber('salesWomen'),
+        children: toNumber('salesChildren'),
+        camp: toNumber('salesCamp'),
+        sauna: toNumber('salesSauna'),
+        rental: toNumber('salesRental'),
+        food: toNumber('salesFood'),
+        discount: toNumber('salesDiscount'),
+        note: document.getElementById('salesNote').value.trim(),
+        totalE: sales.totalE,
+        feeF: sales.feeF,
+        confirmedG: sales.confirmedG,
+        royaltyH: sales.royaltyH
+      };
+    }
+
+    function saveDraft(key, value) {
+      localStorage.setItem(key, JSON.stringify(value));
+      updateStatus();
+    }
+
+    function loadJson(key, fallback) {
+      try {
+        const raw = localStorage.getItem(key);
+        return raw ? JSON.parse(raw) : fallback;
+      } catch {
+        return fallback;
+      }
+    }
+
+    function restoreDrafts() {
+      const tempDraft = loadJson(STORAGE_KEYS.tempDraft, null);
+      if (tempDraft) {
+        document.getElementById('tempDate').value = tempDraft.date || document.getElementById('tempDate').value;
+        document.getElementById('tempNote').value = tempDraft.note || '';
+        document.getElementById('tentA').value = tempDraft.tentA ?? '';
+        document.getElementById('tentB').value = tempDraft.tentB ?? '';
+        document.getElementById('tentC').value = tempDraft.tentC ?? '';
+        document.getElementById('tentLarge').value = tempDraft.tentLarge ?? '';
+      }
+
+      const salesDraft = loadJson(STORAGE_KEYS.salesDraft, null);
+      if (salesDraft) {
+        document.getElementById('salesDate').value = salesDraft.date || document.getElementById('salesDate').value;
+        document.getElementById('salesTime').value = salesDraft.time || document.getElementById('salesTime').value;
+        document.getElementById('salesMen').value = salesDraft.men ?? '';
+        document.getElementById('salesWomen').value = salesDraft.women ?? '';
+        document.getElementById('salesChildren').value = salesDraft.children ?? '';
+        document.getElementById('salesCamp').value = salesDraft.camp ?? '';
+        document.getElementById('salesSauna').value = salesDraft.sauna ?? '';
+        document.getElementById('salesRental').value = salesDraft.rental ?? '';
+        document.getElementById('salesFood').value = salesDraft.food ?? '';
+        document.getElementById('salesDiscount').value = salesDraft.discount ?? '';
+        document.getElementById('salesNote').value = salesDraft.note || '';
+      }
+    }
+
+    function updateStatus() {
+      const tempCount = tempRecords.length;
+      const salesCount = salesRecords.length;
+      document.getElementById('appStatus').textContent = `温度 ${tempCount}件 / 売上 ${salesCount}件`;
+    }
+
+    function toNumber(id) {
+      return Number(document.getElementById(id).value) || 0;
+    }
+
+    function formatYen(value) {
+      return `${yenFormatter.format(Math.round(Number(value) || 0))}円`;
+    }
+
+    function formatDate(value) {
+      if (!value) return '未設定';
+      const parsed = new Date(value);
+      return Number.isNaN(parsed.getTime()) ? value : dateFormatter.format(parsed);
+    }
+
+    function formatDateTime(date, time) {
+      if (!date) return '未設定';
+      const parsed = new Date(`${date}T${time || '00:00'}:00`);
+      if (Number.isNaN(parsed.getTime())) return date;
+      return `${dateFormatter.format(parsed)} ${time || '00:00'}`;
+    }
+
+    function calculateSales() {
+      const sales = getSalesCalculations();
+      document.getElementById('salesOutE').textContent = formatYen(sales.totalE);
+      document.getElementById('salesOutF').textContent = formatYen(sales.feeF);
+      document.getElementById('salesOutG').textContent = formatYen(sales.confirmedG);
+      document.getElementById('salesOutH').textContent = formatYen(sales.royaltyH);
+      return sales;
+    }
+
+    function getSalesCalculations() {
+      const men = toNumber('salesMen');
+      const women = toNumber('salesWomen');
+      const children = toNumber('salesChildren');
+      const camp = Math.max(toNumber('salesCamp'), 0);
+      const sauna = toNumber('salesSauna');
+      const rental = toNumber('salesRental');
+      const food = toNumber('salesFood');
+      const discount = toNumber('salesDiscount');
+      const totalPeople = men + women + children;
+      const chargePeople = Math.max(totalPeople - camp, 0);
+      const totalE = sauna + rental + food - discount;
+      const feeF = chargePeople * 400;
+      const confirmedG = totalE - feeF;
+      const royaltyH = Math.floor(confirmedG * 0.1);
+
+      return {
+        men, women, children, camp,
+        sauna, rental, food, discount,
+        totalPeople, chargePeople,
+        totalE, feeF, confirmedG, royaltyH
+      };
+    }
+
+    function saveTemperature() {
+      const record = readTempForm();
+      if (!record.date) {
+        showToast('日付を入力してください。');
+        return;
+      }
+
+      tempRecords.unshift({
+        id: crypto.randomUUID(),
+        ...record,
+        createdAt: new Date().toISOString()
+      });
+      tempRecords = tempRecords.slice(0, MAX_RECORDS);
+      localStorage.setItem(STORAGE_KEYS.tempRecords, JSON.stringify(tempRecords));
+      saveDraft(STORAGE_KEYS.tempDraft, record);
+      renderAll();
+      showToast('温度記録を保存しました。');
+    }
+
+    function saveSales() {
+      const record = readSalesForm();
+      if (!record.date) {
+        showToast('日付を入力してください。');
+        return;
+      }
+
+      salesRecords.unshift({
+        id: crypto.randomUUID(),
+        ...record,
+        createdAt: new Date().toISOString()
+      });
+      salesRecords = salesRecords.slice(0, MAX_RECORDS);
+      localStorage.setItem(STORAGE_KEYS.salesRecords, JSON.stringify(salesRecords));
+      saveDraft(STORAGE_KEYS.salesDraft, record);
+      renderAll();
+      showToast('売上記録を保存しました。');
+    }
+
+    function importTemperatureBulk() {
+      const raw = document.getElementById('tempBulk').value.trim();
+      if (!raw) {
+        showToast('まとめ入力の内容を入れてください。');
+        return;
+      }
+
+      const added = parseBulkLines(raw, 5).map((parts) => ({
+        date: parts[0],
+        tentA: toParsedNumber(parts[1]),
+        tentB: toParsedNumber(parts[2]),
+        tentC: toParsedNumber(parts[3]),
+        tentLarge: toParsedNumber(parts[4]),
+        note: parts.slice(5).join(', ').trim()
+      })).filter((record) => record.date);
+
+      if (!added.length) {
+        showToast('追加できる記録がありませんでした。');
+        return;
+      }
+
+      tempRecords = [...added.map((record) => ({
+        id: crypto.randomUUID(),
+        ...record,
+        createdAt: new Date().toISOString()
+      })), ...tempRecords].slice(0, MAX_RECORDS);
+      localStorage.setItem(STORAGE_KEYS.tempRecords, JSON.stringify(tempRecords));
+      renderAll();
+      showToast(`${added.length}件の温度記録を追加しました。`);
+    }
+
+    function importSalesBulk() {
+      const raw = document.getElementById('salesBulk').value.trim();
+      if (!raw) {
+        showToast('まとめ入力の内容を入れてください。');
+        return;
+      }
+
+      const added = parseBulkLines(raw, 9).map((parts) => {
+        const men = toParsedNumber(parts[1]);
+        const women = toParsedNumber(parts[2]);
+        const children = toParsedNumber(parts[3]);
+        const camp = toParsedNumber(parts[4]);
+        const sauna = toParsedNumber(parts[5]);
+        const rental = toParsedNumber(parts[6]);
+        const food = toParsedNumber(parts[7]);
+        const discount = toParsedNumber(parts[8]);
+        const totalPeople = men + women + children;
+        const chargePeople = Math.max(totalPeople - camp, 0);
+        const totalE = sauna + rental + food - discount;
+        const feeF = chargePeople * 400;
+        const confirmedG = totalE - feeF;
+        const royaltyH = Math.round(confirmedG * 0.1);
+
+        return {
+          date: parts[0],
+          time: parts[10] || '',
+          men,
+          women,
+          children,
+          camp,
+          sauna,
+          rental,
+          food,
+          discount,
+          note: parts.slice(9).join(', ').trim(),
+          totalE,
+          feeF,
+          confirmedG,
+          royaltyH
+        };
+      }).filter((record) => record.date);
+
+      if (!added.length) {
+        showToast('追加できる記録がありませんでした。');
+        return;
+      }
+
+      salesRecords = [...added.map((record) => ({
+        id: crypto.randomUUID(),
+        ...record,
+        createdAt: new Date().toISOString()
+      })), ...salesRecords].slice(0, MAX_RECORDS);
+      localStorage.setItem(STORAGE_KEYS.salesRecords, JSON.stringify(salesRecords));
+      renderAll();
+      showToast(`${added.length}件の売上記録を追加しました。`);
+    }
+
+    function parseBulkLines(raw, minimumFields) {
+      return raw.split(/\n+/).map((line) => line.trim()).filter(Boolean).map((line) => {
+        const parts = line.split(/\s*,\s*/);
+        if (parts.length < minimumFields) return [];
+        return parts;
+      }).filter((parts) => parts.length > 0);
+    }
+
+    function toParsedNumber(value) {
+      const parsed = Number(String(value).replace(/[^0-9.-]/g, ''));
+      return Number.isFinite(parsed) ? parsed : 0;
+    }
+
+    function clearTemperatureBulk() {
+      document.getElementById('tempBulk').value = '';
+      showToast('まとめ入力欄を消しました。');
+    }
+
+    function clearSalesBulk() {
+      document.getElementById('salesBulk').value = '';
+      showToast('まとめ入力欄を消しました。');
+    }
+
+    function exportTemperatureJson() {
+      downloadJson('temperature-records.json', tempRecords);
+    }
+
+    function exportSalesJson() {
+      downloadJson('sales-records.json', salesRecords);
+    }
+
+    function downloadJson(filename, data) {
+      const blob = new Blob([JSON.stringify(data, null, 2)], { type: 'application/json' });
+      const url = URL.createObjectURL(blob);
+      const link = document.createElement('a');
+      link.href = url;
+      link.download = filename;
+      link.click();
+      setTimeout(() => URL.revokeObjectURL(url), 1000);
+      showToast('JSONを保存しました。');
+    }
+
+    function renderAll() {
+      calculateSales();
+      renderTempSummary();
+      renderSalesSummary();
+      renderTempRecords();
+      renderSalesRecords();
+      renderTempPdf();
+      renderSalesPdf();
+      updateStatus();
+    }
+
+    function renderTempSummary() {
+      const records = tempRecords.slice(0, 1);
+      const latest = records[0];
+      const summary = document.getElementById('tempSummary');
+      summary.innerHTML = latest ? `
+        <div class="summary"><div class="label">最新日付</div><div class="value">${escapeHtml(formatDate(latest.date))}</div></div>
+        <div class="summary"><div class="label">テントA</div><div class="value">${escapeHtml(formatTempValue(latest.tentA))}</div></div>
+        <div class="summary"><div class="label">テントB</div><div class="value">${escapeHtml(formatTempValue(latest.tentB))}</div></div>
+        <div class="summary"><div class="label">大型テント</div><div class="value">${escapeHtml(formatTempValue(latest.tentLarge))}</div></div>
+      ` : '<div class="empty-state" style="grid-column: 1 / -1;">まだ温度記録がありません。</div>';
+    }
+
+    function renderSalesSummary() {
+      const latest = salesRecords[0];
+      const summary = document.getElementById('salesSummary');
+      summary.innerHTML = latest ? `
+        <div class="summary"><div class="label">最新売上日</div><div class="value">${escapeHtml(formatDateTime(latest.date, latest.time))}</div></div>
+        <div class="summary"><div class="label">全体売上 E</div><div class="value">${escapeHtml(formatYen(latest.totalE))}</div></div>
+        <div class="summary"><div class="label">確定売上 G</div><div class="value">${escapeHtml(formatYen(latest.confirmedG))}</div></div>
+        <div class="summary"><div class="label">ロイヤリティ H</div><div class="value">${escapeHtml(formatYen(latest.royaltyH))}</div></div>
+      ` : '<div class="empty-state" style="grid-column: 1 / -1;">まだ売上記録がありません。</div>';
+    }
+
+    function renderTempRecords() {
+      const target = document.getElementById('tempRecordList');
+      if (!tempRecords.length) {
+        target.innerHTML = '<div class="empty-state">記録を保存すると、ここに一覧表示されます。</div>';
+        return;
+      }
+
+      target.innerHTML = tempRecords.slice(0, 10).map((record) => `
+        <div class="record-item">
+          <div class="record-head">
+            <span>${escapeHtml(formatDate(record.date))}</span>
+            <span>${escapeHtml(record.note || 'メモなし')}</span>
+          </div>
+          <div class="chips">
+            <span class="chip">A ${escapeHtml(formatTempValue(record.tentA))}</span>
+            <span class="chip">B ${escapeHtml(formatTempValue(record.tentB))}</span>
+            <span class="chip">C ${escapeHtml(formatTempValue(record.tentC))}</span>
+            <span class="chip">大型 ${escapeHtml(formatTempValue(record.tentLarge))}</span>
+          </div>
+        </div>
+      `).join('');
+    }
+
+    function renderSalesRecords() {
+      const target = document.getElementById('salesRecordList');
+      if (!salesRecords.length) {
+        target.innerHTML = '<div class="empty-state">記録を保存すると、ここに一覧表示されます。</div>';
+        return;
+      }
+
+      target.innerHTML = salesRecords.slice(0, 10).map((record) => `
+        <div class="record-item">
+          <div class="record-head">
+            <span>${escapeHtml(formatDateTime(record.date, record.time))}</span>
+            <span>${escapeHtml(record.note || 'メモなし')}</span>
+          </div>
+          <div class="record-meta">
+            <span>男 ${escapeHtml(record.men)}</span>
+            <span>女 ${escapeHtml(record.women)}</span>
+            <span>子供 ${escapeHtml(record.children)}</span>
+            <span>キャンプ ${escapeHtml(record.camp)}</span>
+          </div>
+          <div class="chips">
+            <span class="chip">E ${escapeHtml(formatYen(record.totalE))}</span>
+            <span class="chip">F ${escapeHtml(formatYen(record.feeF))}</span>
+            <span class="chip">G ${escapeHtml(formatYen(record.confirmedG))}</span>
+            <span class="chip">H ${escapeHtml(formatYen(record.royaltyH))}</span>
+          </div>
+        </div>
+      `).join('');
+    }
+
+    function renderTempPdf() {
+      const target = document.getElementById('tempPdfBody');
+      const latest = tempRecords[0];
+      target.innerHTML = latest ? `
+        <div class="figure">
+          <div class="figure-row"><span>日付</span><strong>${escapeHtml(formatDate(latest.date))}</strong></div>
+          <div class="figure-row"><span>メモ</span><strong>${escapeHtml(latest.note || 'なし')}</strong></div>
+          <div class="figure-row"><span>テントA</span><strong>${escapeHtml(formatTempValue(latest.tentA))}</strong></div>
+          <div class="figure-row"><span>テントB</span><strong>${escapeHtml(formatTempValue(latest.tentB))}</strong></div>
+          <div class="figure-row"><span>テントC</span><strong>${escapeHtml(formatTempValue(latest.tentC))}</strong></div>
+          <div class="figure-row"><span>大型テント</span><strong>${escapeHtml(formatTempValue(latest.tentLarge))}</strong></div>
+        </div>
+        <div class="footer-space"></div>
+        <table class="pdf-table">
+          <thead>
+            <tr><th>日付</th><th>テントA</th><th>テントB</th><th>テントC</th><th>大型テント</th><th>メモ</th></tr>
+          </thead>
+          <tbody>
+            ${tempRecords.slice(0, 10).map((record) => `<tr><td>${escapeHtml(formatDate(record.date))}</td><td>${escapeHtml(formatTempValue(record.tentA))}</td><td>${escapeHtml(formatTempValue(record.tentB))}</td><td>${escapeHtml(formatTempValue(record.tentC))}</td><td>${escapeHtml(formatTempValue(record.tentLarge))}</td><td>${escapeHtml(record.note || '')}</td></tr>`).join('')}
+          </tbody>
+        </table>
+      ` : '<div class="empty-state">まだ温度記録がありません。</div>';
+    }
+
+    function renderSalesPdf() {
+      const target = document.getElementById('salesPdfBody');
+      const latest = salesRecords[0];
+      target.innerHTML = latest ? `
+        <div class="figure">
+          <div class="figure-row"><span>日付</span><strong>${escapeHtml(formatDateTime(latest.date, latest.time))}</strong></div>
+          <div class="figure-row"><span>人数</span><strong>男 ${escapeHtml(latest.men)} / 女 ${escapeHtml(latest.women)} / 子供 ${escapeHtml(latest.children)} / キャンプ ${escapeHtml(latest.camp)}</strong></div>
+          <div class="figure-row"><span>全体売上 E</span><strong>${escapeHtml(formatYen(latest.totalE))}</strong></div>
+          <div class="figure-row"><span>入村料 F</span><strong>${escapeHtml(formatYen(latest.feeF))}</strong></div>
+          <div class="figure-row"><span>確定売上 G</span><strong>${escapeHtml(formatYen(latest.confirmedG))}</strong></div>
+          <div class="figure-row"><span>ロイヤリティ H</span><strong class="figure-total">${escapeHtml(formatYen(latest.royaltyH))}</strong></div>
+        </div>
+        <div class="footer-space"></div>
+        <table class="pdf-table">
+          <thead>
+            <tr><th>日付</th><th>人数</th><th>E</th><th>F</th><th>G</th><th>H</th><th>メモ</th></tr>
+          </thead>
+          <tbody>
+            ${salesRecords.slice(0, 10).map((record) => `<tr><td>${escapeHtml(formatDateTime(record.date, record.time))}</td><td>${escapeHtml(`${record.men}/${record.women}/${record.children}/${record.camp}`)}</td><td>${escapeHtml(formatYen(record.totalE))}</td><td>${escapeHtml(formatYen(record.feeF))}</td><td>${escapeHtml(formatYen(record.confirmedG))}</td><td>${escapeHtml(formatYen(record.royaltyH))}</td><td>${escapeHtml(record.note || '')}</td></tr>`).join('')}
+          </tbody>
+        </table>
+      ` : '<div class="empty-state">まだ売上記録がありません。</div>';
+    }
+
+    function formatTempValue(value) {
+      const num = Number(value);
+      return Number.isFinite(num) && value !== '' ? `${num}℃` : '未入力';
+    }
+
+    function escapeHtml(value) {
+      return String(value)
+        .replace(/&/g, '&amp;')
+        .replace(/</g, '&lt;')
+        .replace(/>/g, '&gt;')
+        .replace(/"/g, '&quot;')
+        .replace(/'/g, '&#39;');
+    }
+
+    function showToast(message) {
+      const toast = document.getElementById('toast');
+      toast.textContent = message;
+      toast.classList.add('show');
+      clearTimeout(showToast.timer);
+      showToast.timer = setTimeout(() => toast.classList.remove('show'), 2200);
+    }
+
+    function generatePDF(elementId, prefix) {
+      const element = document.getElementById(elementId);
+      if (!window.html2pdf) {
+        showToast('PDF出力の準備中です。少し待ってから再実行してください。');
+        return;
+      }
+
+      const dateStr = new Date().toISOString().slice(0, 10);
+      const opt = {
+        margin: 8,
+        filename: `${prefix}_${dateStr}.pdf`,
+        image: { type: 'jpeg', quality: 0.98 },
+        html2canvas: { scale: 2, useCORS: true, backgroundColor: '#ffffff' },
+        jsPDF: { unit: 'mm', format: 'a4', orientation: 'portrait' }
+      };
+
+      html2pdf().set(opt).from(element).save();
+    }
+  </script>
+</body>
+</html>

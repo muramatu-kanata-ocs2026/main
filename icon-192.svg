@@ -1,0 +1,15 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="192" height="192" viewBox="0 0 192 192" role="img" aria-label="キャンプ運営入力アプリのアイコン">
+  <defs>
+    <linearGradient id="g" x1="0" x2="1" y1="0" y2="1">
+      <stop offset="0%" stop-color="#0f766e"/>
+      <stop offset="100%" stop-color="#134e4a"/>
+    </linearGradient>
+  </defs>
+  <rect width="192" height="192" rx="40" fill="url(#g)"/>
+  <circle cx="136" cy="48" r="20" fill="#f59e0b" opacity="0.95"/>
+  <path d="M42 142h108c4.4 0 8-3.6 8-8v-6c0-4.4-3.6-8-8-8H42c-4.4 0-8 3.6-8 8v6c0 4.4 3.6 8 8 8Z" fill="#ffffff" opacity="0.18"/>
+  <path d="M58 130 96 68l38 62" fill="none" stroke="#ffffff" stroke-width="12" stroke-linecap="round" stroke-linejoin="round"/>
+  <path d="M82 130h28" fill="none" stroke="#f59e0b" stroke-width="10" stroke-linecap="round"/>
+  <rect x="32" y="28" width="42" height="22" rx="11" fill="#ffffff" opacity="0.2"/>
+  <rect x="32" y="56" width="60" height="22" rx="11" fill="#ffffff" opacity="0.14"/>
+</svg>
