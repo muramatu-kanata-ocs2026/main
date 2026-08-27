@@ -2,404 +2,356 @@
 <html lang="ja">
 <head>
   <meta charset="UTF-8">
-  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
-  <meta name="theme-color" content="#0f766e">
-  <title>テントサウナ入力アプリ</title>
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+  <title>テントサウナ管理</title>
   <link rel="manifest" href="manifest.json">
-  <link rel="apple-touch-icon" href="icon-192.svg">
-  <script src="https://cdnjs.cloudflare.com/ajax/libs/html2pdf.js/0.10.1/html2pdf.bundle.min.js" defer></script>
+  <!-- ▼ html2pdf.jsの読み込み -->
+  <script src="https://cdnjs.cloudflare.com/ajax/libs/html2pdf.js/0.10.1/html2pdf.bundle.min.js"></script>
+  
   <style>
-    :root {
-      color-scheme: light;
-      --bg: #f3f7f6;
-      --panel: rgba(255, 255, 255, 0.88);
-      --panel-strong: #ffffff;
-      --text: #12312f;
-      --muted: #5d6f6d;
-      --line: rgba(18, 49, 47, 0.12);
-      --brand: #0f766e;
-      --brand-2: #115e59;
-      --accent: #f59e0b;
-      --danger: #dc2626;
-      --shadow: 0 12px 30px rgba(17, 94, 89, 0.12);
-      --radius: 20px;
-    }
-
-    * { box-sizing: border-box; }
-    html, body { margin: 0; min-height: 100%; }
-    body {
-      font-family: system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif;
-      background:
-        radial-gradient(circle at top left, rgba(15, 118, 110, 0.18), transparent 30%),
-        radial-gradient(circle at top right, rgba(245, 158, 11, 0.16), transparent 24%),
-        linear-gradient(180deg, #f7fbfa 0%, var(--bg) 100%);
-      color: var(--text);
-      -webkit-tap-highlight-color: transparent;
-    }
-
-    button, input, textarea, select { font: inherit; }
-    button { border: 0; }
-
-    .app {
-      width: min(100%, 860px);
-      margin: 0 auto;
-      padding: 16px 14px 96px;
-    }
-
-    .hero {
-      background: linear-gradient(135deg, #0f766e 0%, #115e59 55%, #134e4a 100%);
-      color: #fff;
-      border-radius: 28px;
-      padding: 18px;
-      box-shadow: var(--shadow);
-      position: relative;
-      overflow: hidden;
-    }
-
-    .hero::after {
-      content: "";
-      position: absolute;
-      inset: auto -48px -64px auto;
-      width: 180px;
-      height: 180px;
-      border-radius: 50%;
-      background: rgba(255, 255, 255, 0.12);
-      filter: blur(2px);
-    }
-
-    .hero-top {
-      display: flex;
-      gap: 14px;
-      justify-content: space-between;
-      align-items: flex-start;
-      position: relative;
-      z-index: 1;
-    }
-
-    .hero h1 {
-      margin: 0;
-      font-size: 1.35rem;
-      line-height: 1.2;
-      letter-spacing: 0.02em;
-    }
-
-    .hero p {
-      margin: 8px 0 0;
-      color: rgba(255, 255, 255, 0.84);
-      font-size: 0.92rem;
-      line-height: 1.6;
-    }
-
-    .status {
-      min-width: 110px;
-      text-align: right;
-      font-size: 0.84rem;
-      color: rgba(255, 255, 255, 0.9);
-      background: rgba(255, 255, 255, 0.12);
-      border: 1px solid rgba(255, 255, 255, 0.18);
-      border-radius: 16px;
-      padding: 10px 12px;
-      backdrop-filter: blur(10px);
-    }
-
-    .subnote {
-      display: inline-flex;
-      margin-top: 12px;
-      padding: 8px 12px;
-      border-radius: 999px;
-      background: rgba(255, 255, 255, 0.12);
-      font-size: 0.84rem;
-    }
-
-    .tabs {
-      display: grid;
-      grid-template-columns: repeat(3, 1fr);
-      gap: 10px;
-      margin: 14px 0 18px;
-    }
-
-    .tab {
-      border: 1px solid var(--line);
-      background: rgba(255, 255, 255, 0.68);
-      color: var(--text);
-      border-radius: 16px;
-      padding: 12px 10px;
-      font-weight: 700;
-      box-shadow: 0 4px 14px rgba(17, 94, 89, 0.06);
-    }
-
-    .tab.active {
-      background: linear-gradient(135deg, var(--brand) 0%, var(--brand-2) 100%);
-      color: #fff;
-      border-color: transparent;
-    }
-
-    .content { display: none; animation: fadeIn 0.18s ease-out; }
+    body { font-family: sans-serif; margin: 0; padding: 0; background-color: #f4f4f9; }
+    .tabs { display: flex; background: #4CAF50; color: white; position: fixed; bottom: 0; width: 100%; z-index: 100; }
+    .tab { flex: 1; text-align: center; padding: 15px 0; cursor: pointer; }
+    .tab.active { background: #388E3C; font-weight: bold; }
+    .content { display: none; padding: 20px; padding-bottom: 80px; }
     .content.active { display: block; }
+    
+    .form-group { margin-bottom: 15px; }
+    label { display: block; margin-bottom: 5px; font-size: 0.9em; color: #333; }
+    input[type="number"] { width: 100%; padding: 10px; box-sizing: border-box; font-size: 16px; border: 1px solid #ccc; border-radius: 4px; }
+    
+    .result-box { background: #fff; padding: 15px; border-radius: 8px; box-shadow: 0 2px 4px rgba(0,0,0,0.1); margin-top: 20px; }
+    .result-row { display: flex; justify-content: space-between; margin-bottom: 10px; border-bottom: 1px solid #eee; padding-bottom: 5px; }
+    .total { font-size: 1.2em; font-weight: bold; color: #d32f2f; }
+    
+    /* PDF出力ボタンのスタイル */
+    .btn-pdf { width: 100%; padding: 15px; background: #2196F3; color: white; border: none; border-radius: 4px; margin-top: 20px; font-size: 16px; font-weight: bold; }
+    .btn-save, .btn-secondary { width: 100%; padding: 12px; border: none; border-radius: 6px; margin-top: 12px; font-size: 15px; font-weight: bold; }
+    .btn-save { background: #4CAF50; color: white; }
+    .btn-secondary { background: #e0e0e0; color: #333; }
+    .action-row { display: flex; gap: 10px; margin-top: 15px; }
+    .history-box { background: #fff; border-radius: 8px; margin-top: 18px; padding: 12px; box-shadow: 0 2px 4px rgba(0,0,0,0.08); }
+    .history-box h3 { margin: 0 0 10px; font-size: 1rem; }
+    .history-list { display: flex; flex-direction: column; gap: 8px; }
+    .history-item { width: 100%; text-align: left; border: 1px solid #dfe3ea; background: #f9f9fb; border-radius: 6px; padding: 10px; font-size: 0.9em; color: #333; }
+    .history-item.active { border-color: #4CAF50; background: #edf9ee; }
+    .history-item small { display: block; color: #666; margin-bottom: 4px; }
+    .empty-note { color: #666; font-size: 0.9em; padding: 10px 0; }
+    
+    /* PDF出力領域の背景を白にする（見栄え調整） */
+    .export-area { background-color: #ffffff; padding: 15px; border-radius: 8px; }
+  </style>
+</head>
+<body>
 
-    @keyframes fadeIn {
-      from { opacity: 0; transform: translateY(6px); }
-      to { opacity: 1; transform: translateY(0); }
+  <!-- 温度管理タブ -->
+  <div id="temp" class="content active">
+    <!-- ▼ ここからPDF化される範囲 ▼ -->
+    <div id="export-temp" class="export-area">
+      <h2>温度管理表</h2>
+      <div class="form-group"><label>テントA (℃)</label><input type="number" id="tentA"></div>
+      <div class="form-group"><label>テントB (℃)</label><input type="number" id="tentB"></div>
+      <div class="form-group"><label>テントC (℃)</label><input type="number" id="tentC"></div>
+      <div class="form-group"><label>大型テント (℃)</label><input type="number" id="tentL"></div>
+    </div>
+    <!-- ▲ ここまで ▲ -->
+    <div class="action-row">
+      <button type="button" class="btn-save" onclick="saveTemperatureRecord()">💾 温度を保存</button>
+      <button type="button" class="btn-secondary" onclick="loadLatestTemperature()">🔄 保存済みを読み込む</button>
+    </div>
+    <div class="history-box">
+      <h3>最近の温度記録</h3>
+      <div id="tempHistoryList" class="history-list"></div>
+    </div>
+    <button class="btn-pdf" onclick="generatePDF('export-temp', '温度管理')">📄 温度管理表をPDFで出力</button>
+  </div>
+
+  <!-- 売上管理タブ -->
+  <div id="sales" class="content">
+    <!-- ▼ ここからPDF化される範囲 ▼ -->
+    <div id="export-sales" class="export-area">
+      <h2>売上日報</h2>
+      <p style="font-size: 0.8em; color: #666; border-bottom: 1px solid #ccc; padding-bottom: 5px;">【客数入力】</p>
+      <div style="display: flex; gap: 10px;">
+        <div class="form-group"><label>男</label><input type="number" class="calc-trigger" id="man"></div>
+        <div class="form-group"><label>女</label><input type="number" class="calc-trigger" id="woman"></div>
+        <div class="form-group"><label>子供</label><input type="number" class="calc-trigger" id="child"></div>
+      </div>
+      <div class="form-group"><label>うち、キャンプ利用客</label><input type="number" class="calc-trigger" id="campUser"></div>
+
+      <p style="font-size: 0.8em; color: #666; border-bottom: 1px solid #ccc; padding-bottom: 5px; margin-top: 20px;">【売上入力】</p>
+      <div class="form-group"><label>サウナ売上 A (円)</label><input type="number" class="calc-trigger" id="salesA"></div>
+      <div class="form-group"><label>レンタル売上 B (円)</label><input type="number" class="calc-trigger" id="salesB"></div>
+      <div class="form-group"><label>フード&ドリンク売上 C (円)</label><input type="number" class="calc-trigger" id="salesC"></div>
+      <div class="form-group"><label>値引 D (円)</label><input type="number" class="calc-trigger" id="discountD"></div>
+
+      <p style="font-size: 0.8em; color: #666; border-bottom: 1px solid #ccc; padding-bottom: 5px; margin-top: 20px;">【計算結果】</p>
+      <div class="result-box" style="box-shadow: none; border: 1px solid #ccc;">
+        <div class="result-row"><span>全体売上 E (A+B+C-D)</span><span id="outE">0 円</span></div>
+        <div class="result-row"><span>入村料 F (対象者×400)</span><span id="outF">0 円</span></div>
+        <div class="result-row"><span>確定売上 G (E-F)</span><span id="outG">0 円</span></div>
+        <div class="result-row total"><span>ロイヤリティ H (G×10%)</span><span id="outH">0 円</span></div>
+      </div>
+    </div>
+    <!-- ▲ ここまで ▲ -->
+    <div class="action-row">
+      <button type="button" class="btn-save" onclick="saveSalesRecord()">💾 売上レポートを保存</button>
+      <button type="button" class="btn-secondary" onclick="loadLatestSalesReport()">🔄 保存済みを読み込む</button>
+    </div>
+    <div class="history-box">
+      <h3>最近の売上レポート</h3>
+      <div id="salesHistoryList" class="history-list"></div>
+    </div>
+    <button class="btn-pdf" onclick="generatePDF('export-sales', '売上日報')">📄 売上日報をPDFで出力</button>
+  </div>
+
+  <!-- タブナビゲーション -->
+  <div class="tabs">
+    <div class="tab active" onclick="switchTab('temp', event)">温度管理</div>
+    <div class="tab" onclick="switchTab('sales', event)">売上管理</div>
+  </div>
+
+  <script>
+    const TEMP_HISTORY_KEY = 'camp_temp_history';
+    const SALES_HISTORY_KEY = 'camp_sales_history';
+    let selectedTempId = null;
+    let selectedSalesId = null;
+
+    function readStorageList(key, fallback = []) {
+      try {
+        const raw = localStorage.getItem(key);
+        return raw ? JSON.parse(raw) : fallback;
+      } catch (error) {
+        console.error('保存データの読み込みに失敗しました:', error);
+        return fallback;
+      }
     }
 
-    .stack { display: grid; gap: 14px; }
-
-    .card {
-      background: var(--panel);
-      backdrop-filter: blur(12px);
-      border: 1px solid rgba(255, 255, 255, 0.7);
-      box-shadow: var(--shadow);
-      border-radius: var(--radius);
-      padding: 16px;
+    function writeStorageList(key, value) {
+      localStorage.setItem(key, JSON.stringify(value));
     }
 
-    .card h2, .card h3 {
-      margin: 0 0 10px;
-      font-size: 1.06rem;
-      line-height: 1.4;
+    // ▼ Service Workerの登録 (PWA用)
+    if ('serviceWorker' in navigator) {
+      navigator.serviceWorker.register('./sw.js').catch(err => console.log(err));
     }
 
-    .card .hint {
-      margin: -2px 0 12px;
-      color: var(--muted);
-      font-size: 0.88rem;
-      line-height: 1.5;
+    // ▼ タブ切り替え
+    function switchTab(tabId, event) {
+      document.querySelectorAll('.content').forEach(el => el.classList.remove('active'));
+      document.querySelectorAll('.tab').forEach(el => el.classList.remove('active'));
+      document.getElementById(tabId).classList.add('active');
+      if (event && event.currentTarget) {
+        event.currentTarget.classList.add('active');
+      }
     }
 
-    .grid-2 { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 10px; }
-    .grid-4 { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 10px; }
-    .grid-4.narrow { grid-template-columns: repeat(2, minmax(0, 1fr)); }
-
-    .form-group { display: grid; gap: 6px; }
-    .form-group.full { grid-column: 1 / -1; }
-
-    label {
-      font-size: 0.84rem;
-      color: var(--muted);
-      font-weight: 700;
+    // ▼ 温度記録の保存・読み込み
+    function getTemperatureValues() {
+      return {
+        tentA: document.getElementById('tentA').value,
+        tentB: document.getElementById('tentB').value,
+        tentC: document.getElementById('tentC').value,
+        tentL: document.getElementById('tentL').value
+      };
     }
 
-    input, textarea {
-      width: 100%;
-      border: 1px solid rgba(18, 49, 47, 0.14);
-      border-radius: 14px;
-      background: #fff;
-      color: var(--text);
-      padding: 14px 14px;
-      font-size: 16px;
-      outline: none;
-      box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.55);
+    function saveTemperatureRecord() {
+      const records = readStorageList(TEMP_HISTORY_KEY, []);
+      const now = new Date();
+      const record = {
+        id: selectedTempId || Date.now(),
+        savedAt: now.toISOString(),
+        values: getTemperatureValues()
+      };
+
+      const index = records.findIndex(item => item.id === record.id);
+      if (index >= 0) {
+        records[index] = record;
+      } else {
+        records.unshift(record);
+      }
+
+      writeStorageList(TEMP_HISTORY_KEY, records.slice(0, 10));
+      selectedTempId = record.id;
+      renderTemperatureHistory();
     }
 
-    input:focus, textarea:focus {
-      border-color: rgba(15, 118, 110, 0.55);
-      box-shadow: 0 0 0 4px rgba(15, 118, 110, 0.12);
+    function renderTemperatureHistory() {
+      const list = document.getElementById('tempHistoryList');
+      const records = readStorageList(TEMP_HISTORY_KEY, []);
+
+      if (!records.length) {
+        list.innerHTML = '<div class="empty-note">保存された温度記録はありません。</div>';
+        return;
+      }
+
+      list.innerHTML = records.map(record => {
+        const date = new Date(record.savedAt).toLocaleString('ja-JP', { month: 'numeric', day: 'numeric', hour: '2-digit', minute: '2-digit' });
+        const values = Object.values(record.values).filter(value => value !== '').join(' / ');
+        const activeClass = record.id === selectedTempId ? ' active' : '';
+        return `<button type="button" class="history-item${activeClass}" data-temp-id="${record.id}"><small>${date}</small>${values || '値なし'} ℃</button>`;
+      }).join('');
+
+      list.querySelectorAll('.history-item').forEach(button => {
+        button.addEventListener('click', () => {
+          const id = Number(button.dataset.tempId);
+          loadTemperatureRecord(id);
+        });
+      });
     }
 
-    input[type="date"], input[type="time"] { min-height: 48px; }
-    textarea { min-height: 150px; resize: vertical; }
+    function loadTemperatureRecord(id) {
+      const records = readStorageList(TEMP_HISTORY_KEY, []);
+      const record = records.find(item => item.id === id);
+      if (!record) return;
 
-    .actions {
-      display: grid;
-      grid-template-columns: repeat(2, minmax(0, 1fr));
-      gap: 10px;
+      selectedTempId = id;
+      Object.entries(record.values).forEach(([key, value]) => {
+        const el = document.getElementById(key);
+        if (el) el.value = value;
+      });
+      renderTemperatureHistory();
     }
 
-    .actions.single { grid-template-columns: 1fr; }
-
-    .btn {
-      min-height: 50px;
-      border-radius: 16px;
-      padding: 12px 14px;
-      font-weight: 800;
-      display: inline-flex;
-      align-items: center;
-      justify-content: center;
-      gap: 8px;
-      transition: transform 0.14s ease, box-shadow 0.14s ease, opacity 0.14s ease;
+    function loadLatestTemperature() {
+      const records = readStorageList(TEMP_HISTORY_KEY, []);
+      if (!records.length) {
+        alert('保存済みの温度記録はありません。');
+        return;
+      }
+      loadTemperatureRecord(records[0].id);
     }
 
-    .btn:active { transform: translateY(1px); }
-    .btn-primary { background: linear-gradient(135deg, var(--brand) 0%, #0b6b63 100%); color: #fff; box-shadow: 0 12px 24px rgba(15, 118, 110, 0.22); }
-    .btn-secondary { background: rgba(15, 118, 110, 0.1); color: var(--brand-2); border: 1px solid rgba(15, 118, 110, 0.16); }
-    .btn-ghost { background: rgba(245, 158, 11, 0.12); color: #92400e; border: 1px solid rgba(245, 158, 11, 0.2); }
-    .btn-danger { background: rgba(220, 38, 38, 0.1); color: var(--danger); border: 1px solid rgba(220, 38, 38, 0.18); }
-
-    .summary-grid {
-      display: grid;
-      grid-template-columns: repeat(2, minmax(0, 1fr));
-      gap: 10px;
-      margin-top: 10px;
+    // ▼ 売上記録の保存・読み込み
+    function getSalesValues() {
+      return {
+        man: document.getElementById('man').value,
+        woman: document.getElementById('woman').value,
+        child: document.getElementById('child').value,
+        campUser: document.getElementById('campUser').value,
+        salesA: document.getElementById('salesA').value,
+        salesB: document.getElementById('salesB').value,
+        salesC: document.getElementById('salesC').value,
+        discountD: document.getElementById('discountD').value
+      };
     }
 
-    .summary {
-      border-radius: 16px;
-      padding: 12px;
-      background: linear-gradient(180deg, rgba(255,255,255,0.96), rgba(248,250,249,0.94));
-      border: 1px solid rgba(18, 49, 47, 0.08);
+    function saveSalesRecord() {
+      const records = readStorageList(SALES_HISTORY_KEY, []);
+      const now = new Date();
+      const record = {
+        id: selectedSalesId || Date.now(),
+        savedAt: now.toISOString(),
+        values: getSalesValues()
+      };
+
+      const index = records.findIndex(item => item.id === record.id);
+      if (index >= 0) {
+        records[index] = record;
+      } else {
+        records.unshift(record);
+      }
+
+      writeStorageList(SALES_HISTORY_KEY, records.slice(0, 10));
+      selectedSalesId = record.id;
+      renderSalesHistory();
     }
 
-    .summary .label { font-size: 0.78rem; color: var(--muted); margin-bottom: 6px; }
-    .summary .value { font-size: 1.08rem; font-weight: 900; color: var(--text); }
+    function renderSalesHistory() {
+      const list = document.getElementById('salesHistoryList');
+      const records = readStorageList(SALES_HISTORY_KEY, []);
 
-    .figure {
-      border-radius: 18px;
-      padding: 14px;
-      background: linear-gradient(180deg, #fff, rgba(243, 247, 246, 0.92));
-      border: 1px solid rgba(18, 49, 47, 0.1);
+      if (!records.length) {
+        list.innerHTML = '<div class="empty-note">保存された売上レポートはありません。</div>';
+        return;
+      }
+
+      list.innerHTML = records.map(record => {
+        const date = new Date(record.savedAt).toLocaleString('ja-JP', { month: 'numeric', day: 'numeric', hour: '2-digit', minute: '2-digit' });
+        const values = `男${record.values.man || 0} / 女${record.values.woman || 0} / 子${record.values.child || 0}`;
+        const activeClass = record.id === selectedSalesId ? ' active' : '';
+        return `<button type="button" class="history-item${activeClass}" data-sales-id="${record.id}"><small>${date}</small>${values}</button>`;
+      }).join('');
+
+      list.querySelectorAll('.history-item').forEach(button => {
+        button.addEventListener('click', () => {
+          const id = Number(button.dataset.salesId);
+          loadSalesRecord(id);
+        });
+      });
     }
 
-    .figure-row {
-      display: flex;
-      justify-content: space-between;
-      gap: 10px;
-      padding: 10px 0;
-      border-bottom: 1px dashed rgba(18, 49, 47, 0.12);
-      font-size: 0.95rem;
+    function loadSalesRecord(id) {
+      const records = readStorageList(SALES_HISTORY_KEY, []);
+      const record = records.find(item => item.id === id);
+      if (!record) return;
+
+      selectedSalesId = id;
+      Object.entries(record.values).forEach(([key, value]) => {
+        const el = document.getElementById(key);
+        if (el) el.value = value;
+      });
+      calculate();
+      renderSalesHistory();
     }
 
-    .figure-row:last-child { border-bottom: 0; }
-    .figure-row strong { font-size: 1rem; }
-    .figure-total { color: var(--danger); font-weight: 900; }
-
-    .record-list {
-      display: grid;
-      gap: 10px;
-      margin-top: 12px;
+    function loadLatestSalesReport() {
+      const records = readStorageList(SALES_HISTORY_KEY, []);
+      if (!records.length) {
+        alert('保存済みの売上レポートはありません。');
+        return;
+      }
+      loadSalesRecord(records[0].id);
     }
 
-    .record-item {
-      border-radius: 16px;
-      padding: 12px;
-      background: rgba(255, 255, 255, 0.9);
-      border: 1px solid rgba(18, 49, 47, 0.08);
+    // ▼ 売上自動計算
+    function calculate() {
+      const getVal = (id) => Number(document.getElementById(id).value) || 0;
+      const totalPeople = getVal('man') + getVal('woman') + getVal('child');
+      const targetPeople = totalPeople - getVal('campUser'); 
+      const totalSalesE = getVal('salesA') + getVal('salesB') + getVal('salesC') - getVal('discountD');
+      const entranceFeeF = targetPeople * 400;
+      const confirmedSalesG = totalSalesE - entranceFeeF;
+      const royaltyH = Math.floor(confirmedSalesG * 0.1);
+
+      document.getElementById('outE').textContent = totalSalesE.toLocaleString() + ' 円';
+      document.getElementById('outF').textContent = entranceFeeF.toLocaleString() + ' 円';
+      document.getElementById('outG').textContent = confirmedSalesG.toLocaleString() + ' 円';
+      document.getElementById('outH').textContent = royaltyH.toLocaleString() + ' 円';
     }
 
-    .record-head {
-      display: flex;
-      justify-content: space-between;
-      gap: 10px;
-      align-items: baseline;
-      font-weight: 800;
-      margin-bottom: 8px;
+    document.querySelectorAll('.calc-trigger').forEach(input => {
+      input.addEventListener('input', calculate);
+    });
+
+    // 保存済みの最近のデータを初期表示
+    renderTemperatureHistory();
+    renderSalesHistory();
+
+    // ▼ PDF出力機能
+    function generatePDF(elementId, prefix) {
+      // 本日の日付を取得 (例: 2026-08-04)
+      const dateStr = new Date().toISOString().split('T')[0];
+      const fileName = `${prefix}_${dateStr}.pdf`;
+
+      const element = document.getElementById(elementId);
+      
+      // PDFのオプション設定
+      const opt = {
+        margin:       10, // 余白(mm)
+        filename:     fileName,
+        image:        { type: 'jpeg', quality: 0.98 },
+        html2canvas:  { scale: 2, useCORS: true }, // 画質を上げるためにscaleを2に
+        jsPDF:        { unit: 'mm', format: 'a4', orientation: 'portrait' }
+      };
+
+      // html2pdfを実行
+      html2pdf().set(opt).from(element).save();
     }
-
-    .record-meta {
-      display: flex;
-      flex-wrap: wrap;
-      gap: 8px;
-      color: var(--muted);
-      font-size: 0.85rem;
-      margin-bottom: 10px;
-    }
-
-    .chips { display: flex; flex-wrap: wrap; gap: 8px; }
-    .chip {
-      display: inline-flex;
-      align-items: center;
-      gap: 6px;
-      border-radius: 999px;
-      background: rgba(15, 118, 110, 0.08);
-      color: var(--brand-2);
-      border: 1px solid rgba(15, 118, 110, 0.14);
-      padding: 6px 10px;
-      font-size: 0.8rem;
-      font-weight: 700;
-    }
-
-    .empty-state {
-      color: var(--muted);
-      font-size: 0.92rem;
-      background: rgba(15, 118, 110, 0.05);
-      border: 1px dashed rgba(15, 118, 110, 0.18);
-      border-radius: 16px;
-      padding: 14px;
-      line-height: 1.7;
-    }
-
-    .pdf-area {
-      background: #fff;
-      color: #111827;
-      border-radius: 18px;
-      padding: 16px;
-      border: 1px solid #e5e7eb;
-    }
-
-    .pdf-area h3 { margin-top: 0; }
-
-    .pdf-table {
-      width: 100%;
-      border-collapse: collapse;
-      font-size: 0.86rem;
-    }
-
-    .pdf-table th, .pdf-table td {
-      border-bottom: 1px solid #e5e7eb;
-      text-align: left;
-      padding: 8px 6px;
-      vertical-align: top;
-    }
-
-    .footer-space { height: 12px; }
-
-    .bottom-nav {
-      position: fixed;
-      inset: auto 0 0;
-      padding: 10px 12px calc(10px + env(safe-area-inset-bottom));
-      background: linear-gradient(180deg, rgba(243, 247, 246, 0.15) 0%, rgba(243, 247, 246, 0.96) 20%, rgba(243, 247, 246, 1) 100%);
-      backdrop-filter: blur(12px);
-      border-top: 1px solid rgba(18, 49, 47, 0.08);
-    }
-
-    .bottom-nav .nav-inner {
-      width: min(100%, 860px);
-      margin: 0 auto;
-      display: grid;
-      grid-template-columns: 1fr 1fr;
-      gap: 10px;
-    }
-
-    .toast {
-      position: fixed;
-      left: 50%;
-      bottom: 92px;
-      transform: translateX(-50%);
-      background: rgba(17, 24, 39, 0.92);
-      color: #fff;
-      padding: 12px 14px;
-      border-radius: 14px;
-      box-shadow: 0 16px 28px rgba(17, 24, 39, 0.18);
-      opacity: 0;
-      pointer-events: none;
-      transition: opacity 0.2s ease, transform 0.2s ease;
-      max-width: calc(100vw - 24px);
-      font-size: 0.92rem;
-      line-height: 1.5;
-      z-index: 50;
-    }
-
-    .toast.show {
-      opacity: 1;
-      transform: translateX(-50%) translateY(-4px);
-    }
-
-    @media (min-width: 640px) {
-      .app { padding: 20px 18px 102px; }
-      .hero { padding: 22px; }
-      .hero h1 { font-size: 1.7rem; }
-      .grid-4 { grid-template-columns: repeat(4, minmax(0, 1fr)); }
-      .summary-grid { grid-template-columns: repeat(4, minmax(0, 1fr)); }
-      .tabs { max-width: 560px; }
-    }
-
-    @media print {
-      .bottom-nav, .tabs, .no-print { display: none !important; }
-      body { background: #fff; }
-      .app { width: 100%; padding: 0; }
-      .content { display: block !important; }
-      .card, .hero { box-shadow: none; }
-      .card { page-break-inside: avoid; }
-    }
+  </script>
+</body>
+</html>
   </style>
 </head>
 <body>
