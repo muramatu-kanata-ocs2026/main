@@ -672,10 +672,11 @@
       showToast('売上入力の日付と時刻を今日に戻しました。');
     }
 
-    function switchTab(event, tabId) {
-      switchTabById(tabId);
+    function switchTab(tabId, event) {
+      document.querySelectorAll('.content').forEach(el => el.classList.remove('active'));
+      document.querySelectorAll('.tab').forEach(el => el.classList.remove('active'));
+      document.getElementById(tabId).classList.add('active');
       if (event && event.currentTarget) {
-        document.querySelectorAll('.tab').forEach((el) => el.classList.remove('active'));
         event.currentTarget.classList.add('active');
       }
     }
@@ -831,12 +832,26 @@
       };
     }
 
-    function saveTemperature() {
-      const record = readTempForm();
-      if (!record.date) {
-        showToast('日付を入力してください。');
-        return;
-      }
+    function saveTemperatureRecord() {
+  const records = readStorageList(TEMP_HISTORY_KEY, []);
+  const now = new Date();
+  const record = {
+    id: selectedTempId || Date.now(),
+    savedAt: now.toISOString(),
+    values: getTemperatureValues()
+  };
+
+  const index = records.findIndex(item => item.id === record.id);
+  if (index >= 0) {
+    records[index] = record;
+  } else {
+    records.unshift(record);
+  }
+
+  writeStorageList(TEMP_HISTORY_KEY, records.slice(0, 10));
+  selectedTempId = record.id;
+  renderTemperatureHistory();
+}
 
       tempRecords.unshift({
         id: crypto.randomUUID(),
@@ -850,12 +865,26 @@
       showToast('温度記録を保存しました。');
     }
 
-    function saveSales() {
-      const record = readSalesForm();
-      if (!record.date) {
-        showToast('日付を入力してください。');
-        return;
-      }
+function saveSalesRecord() {
+  const records = readStorageList(SALES_HISTORY_KEY, []);
+  const now = new Date();
+  const record = {
+    id: selectedSalesId || Date.now(),
+    savedAt: now.toISOString(),
+    values: getSalesValues()
+  };
+
+  const index = records.findIndex(item => item.id === record.id);
+  if (index >= 0) {
+    records[index] = record;
+  } else {
+    records.unshift(record);
+  }
+
+  writeStorageList(SALES_HISTORY_KEY, records.slice(0, 10));
+  selectedSalesId = record.id;
+  renderSalesHistory();
+}
 
       salesRecords.unshift({
         id: crypto.randomUUID(),
