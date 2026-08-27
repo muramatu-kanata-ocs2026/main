@@ -166,6 +166,19 @@
       line-height: 1.5;
     }
 
+    .edit-status {
+      margin: 10px 0 0;
+      color: #92400e;
+      background: rgba(245, 158, 11, 0.12);
+      border: 1px solid rgba(245, 158, 11, 0.2);
+      border-radius: 12px;
+      padding: 8px 10px;
+      font-size: 0.85rem;
+      display: none;
+    }
+
+    .edit-status.show { display: block; }
+
     .grid-2 { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 10px; }
     .grid-4 { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 10px; }
     .grid-4.narrow { grid-template-columns: repeat(2, minmax(0, 1fr)); }
@@ -291,6 +304,19 @@
       color: var(--muted);
       font-size: 0.85rem;
       margin-bottom: 10px;
+    }
+
+    .record-actions {
+      margin-top: 10px;
+      display: flex;
+      justify-content: flex-end;
+    }
+
+    .record-actions .btn {
+      min-height: 38px;
+      padding: 8px 12px;
+      border-radius: 12px;
+      font-size: 0.82rem;
     }
 
     .chips { display: flex; flex-wrap: wrap; gap: 8px; }
@@ -537,9 +563,10 @@
               <div class="summary"><div class="label">ロイヤリティ H</div><div class="value" id="salesOutH">0円</div></div>
             </div>
 
+            <p id="salesEditStatus" class="edit-status" aria-live="polite"></p>
             <div class="actions" style="margin-top: 12px;">
-              <button type="button" class="btn btn-primary" onclick="saveSales()">保存する</button>
-              <button type="button" class="btn btn-secondary" onclick="fillSalesToday()">今日に戻す</button>
+              <button type="button" id="salesSaveButton" class="btn btn-primary" onclick="saveSales()">保存する</button>
+              <button type="button" id="salesSubButton" class="btn btn-secondary" onclick="fillSalesToday()">今日に戻す</button>
             </div>
           </article>
 
@@ -631,6 +658,7 @@
 
     let tempRecords = loadJson(STORAGE_KEYS.tempRecords, []);
     let salesRecords = loadJson(STORAGE_KEYS.salesRecords, []);
+    let editingSalesRecordId = null;
 
     document.addEventListener('DOMContentLoaded', () => {
       registerServiceWorker();
@@ -670,6 +698,19 @@
       document.getElementById('salesTime').value = now.toTimeString().slice(0, 5);
       saveDraft(STORAGE_KEYS.salesDraft, readSalesForm());
       showToast('売上入力の日付と時刻を今日に戻しました。');
+    }
+
+    function updateSalesEditState() {
+      const status = document.getElementById('salesEditStatus');
+      const saveButton = document.getElementById('salesSaveButton');
+      const subButton = document.getElementById('salesSubButton');
+      const isEditing = Boolean(editingSalesRecordId);
+
+      saveButton.textContent = isEditing ? '上書き保存する' : '保存する';
+      subButton.textContent = isEditing ? '編集をやめる' : '今日に戻す';
+      subButton.onclick = isEditing ? cancelSalesEdit : fillSalesToday;
+      status.textContent = isEditing ? '編集中: 保存すると選択した売上記録を上書きします。' : '';
+      status.classList.toggle('show', isEditing);
     }
 
     function switchTab(event, tabId) {
@@ -857,16 +898,73 @@
         return;
       }
 
-      salesRecords.unshift({
-        id: crypto.randomUUID(),
-        ...record,
-        createdAt: new Date().toISOString()
-      });
-      salesRecords = salesRecords.slice(0, MAX_RECORDS);
+      const nowIso = new Date().toISOString();
+      const editingIndex = editingSalesRecordId
+        ? salesRecords.findIndex((item) => item.id === editingSalesRecordId)
+        : -1;
+      let message = '売上記録を保存しました。';
+
+      if (editingSalesRecordId && editingIndex >= 0) {
+        const current = salesRecords[editingIndex];
+        salesRecords[editingIndex] = {
+          ...current,
+          ...record,
+          id: current.id,
+          createdAt: current.createdAt || nowIso,
+          updatedAt: nowIso
+        };
+        editingSalesRecordId = null;
+        updateSalesEditState();
+        message = '売上記録を更新しました。';
+      } else {
+        salesRecords.unshift({
+          id: crypto.randomUUID(),
+          ...record,
+          createdAt: nowIso
+        });
+        salesRecords = salesRecords.slice(0, MAX_RECORDS);
+        if (editingSalesRecordId) {
+          editingSalesRecordId = null;
+          updateSalesEditState();
+        }
+      }
+
       localStorage.setItem(STORAGE_KEYS.salesRecords, JSON.stringify(salesRecords));
       saveDraft(STORAGE_KEYS.salesDraft, record);
       renderAll();
-      showToast('売上記録を保存しました。');
+      showToast(message);
+    }
+
+    function startSalesEdit(recordId) {
+      const record = salesRecords.find((item) => item.id === recordId);
+      if (!record) {
+        showToast('編集対象の売上記録が見つかりません。');
+        return;
+      }
+
+      editingSalesRecordId = recordId;
+      document.getElementById('salesDate').value = record.date || '';
+      document.getElementById('salesTime').value = record.time || '';
+      document.getElementById('salesMen').value = record.men ?? '';
+      document.getElementById('salesWomen').value = record.women ?? '';
+      document.getElementById('salesChildren').value = record.children ?? '';
+      document.getElementById('salesCamp').value = record.camp ?? '';
+      document.getElementById('salesSauna').value = record.sauna ?? '';
+      document.getElementById('salesRental').value = record.rental ?? '';
+      document.getElementById('salesFood').value = record.food ?? '';
+      document.getElementById('salesDiscount').value = record.discount ?? '';
+      document.getElementById('salesNote').value = record.note || '';
+      calculateSales();
+      saveDraft(STORAGE_KEYS.salesDraft, readSalesForm());
+      updateSalesEditState();
+      switchTabById('sales');
+      showToast('売上記録を読み込みました。保存で上書きできます。');
+    }
+
+    function cancelSalesEdit() {
+      editingSalesRecordId = null;
+      updateSalesEditState();
+      showToast('売上記録の編集を終了しました。');
     }
 
     function importTemperatureBulk() {
@@ -1001,6 +1099,7 @@
 
     function renderAll() {
       calculateSales();
+      updateSalesEditState();
       renderTempSummary();
       renderSalesSummary();
       renderTempRecords();
@@ -1081,6 +1180,7 @@
             <span class="chip">G ${escapeHtml(formatYen(record.confirmedG))}</span>
             <span class="chip">H ${escapeHtml(formatYen(record.royaltyH))}</span>
           </div>
+          ${record.id ? `<div class="record-actions"><button type="button" class="btn btn-secondary" onclick="startSalesEdit('${record.id}')">この内容を編集</button></div>` : ''}
         </div>
       `).join('');
     }
