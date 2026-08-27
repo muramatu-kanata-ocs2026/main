@@ -160,3 +160,357 @@
   </script>
 </body>
 </html>
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+  <title>テントサウナ管理</title>
+  <link rel="manifest" href="manifest.json">
+  <!-- ▼ html2pdf.jsの読み込み -->
+  <script src="https://cdnjs.cloudflare.com/ajax/libs/html2pdf.js/0.10.1/html2pdf.bundle.min.js"></script>
+  
+  <style>
+    body { font-family: sans-serif; margin: 0; padding: 0; background-color: #f4f4f9; }
+    .tabs { display: flex; background: #4CAF50; color: white; position: fixed; bottom: 0; width: 100%; z-index: 100; }
+    .tab { flex: 1; text-align: center; padding: 15px 0; cursor: pointer; }
+    .tab.active { background: #388E3C; font-weight: bold; }
+    .content { display: none; padding: 20px; padding-bottom: 80px; }
+    .content.active { display: block; }
+    
+    .form-group { margin-bottom: 15px; }
+    label { display: block; margin-bottom: 5px; font-size: 0.9em; color: #333; }
+    input[type="number"] { width: 100%; padding: 10px; box-sizing: border-box; font-size: 16px; border: 1px solid #ccc; border-radius: 4px; }
+    
+    .result-box { background: #fff; padding: 15px; border-radius: 8px; box-shadow: 0 2px 4px rgba(0,0,0,0.1); margin-top: 20px; }
+    .result-row { display: flex; justify-content: space-between; margin-bottom: 10px; border-bottom: 1px solid #eee; padding-bottom: 5px; }
+    .total { font-size: 1.2em; font-weight: bold; color: #d32f2f; }
+    
+    /* PDF出力ボタンのスタイル */
+    .btn-pdf { width: 100%; padding: 15px; background: #2196F3; color: white; border: none; border-radius: 4px; margin-top: 20px; font-size: 16px; font-weight: bold; }
+    .btn-save, .btn-secondary { width: 100%; padding: 12px; border: none; border-radius: 6px; margin-top: 12px; font-size: 15px; font-weight: bold; }
+    .btn-save { background: #4CAF50; color: white; }
+    .btn-secondary { background: #e0e0e0; color: #333; }
+    .action-row { display: flex; gap: 10px; margin-top: 15px; }
+    .history-box { background: #fff; border-radius: 8px; margin-top: 18px; padding: 12px; box-shadow: 0 2px 4px rgba(0,0,0,0.08); }
+    .history-box h3 { margin: 0 0 10px; font-size: 1rem; }
+    .history-list { display: flex; flex-direction: column; gap: 8px; }
+    .history-item { width: 100%; text-align: left; border: 1px solid #dfe3ea; background: #f9f9fb; border-radius: 6px; padding: 10px; font-size: 0.9em; color: #333; }
+    .history-item.active { border-color: #4CAF50; background: #edf9ee; }
+    .history-item small { display: block; color: #666; margin-bottom: 4px; }
+    .empty-note { color: #666; font-size: 0.9em; padding: 10px 0; }
+    
+    /* PDF出力領域の背景を白にする（見栄え調整） */
+    .export-area { background-color: #ffffff; padding: 15px; border-radius: 8px; }
+  </style>
+</head>
+<body>
+
+  <!-- 温度管理タブ -->
+  <div id="temp" class="content active">
+    <!-- ▼ ここからPDF化される範囲 ▼ -->
+    <div id="export-temp" class="export-area">
+      <h2>温度管理表</h2>
+      <div class="form-group"><label>テントA (℃)</label><input type="number" id="tentA"></div>
+      <div class="form-group"><label>テントB (℃)</label><input type="number" id="tentB"></div>
+      <div class="form-group"><label>テントC (℃)</label><input type="number" id="tentC"></div>
+      <div class="form-group"><label>大型テント (℃)</label><input type="number" id="tentL"></div>
+    </div>
+    <!-- ▲ ここまで ▲ -->
+    <div class="action-row">
+      <button type="button" class="btn-save" onclick="saveTemperatureRecord()">💾 温度を保存</button>
+      <button type="button" class="btn-secondary" onclick="loadLatestTemperature()">🔄 保存済みを読み込む</button>
+    </div>
+    <div class="history-box">
+      <h3>最近の温度記録</h3>
+      <div id="tempHistoryList" class="history-list"></div>
+    </div>
+    <button class="btn-pdf" onclick="generatePDF('export-temp', '温度管理')">📄 温度管理表をPDFで出力</button>
+  </div>
+
+  <!-- 売上管理タブ -->
+  <div id="sales" class="content">
+    <!-- ▼ ここからPDF化される範囲 ▼ -->
+    <div id="export-sales" class="export-area">
+      <h2>売上日報</h2>
+      <p style="font-size: 0.8em; color: #666; border-bottom: 1px solid #ccc; padding-bottom: 5px;">【客数入力】</p>
+      <div style="display: flex; gap: 10px;">
+        <div class="form-group"><label>男</label><input type="number" class="calc-trigger" id="man"></div>
+        <div class="form-group"><label>女</label><input type="number" class="calc-trigger" id="woman"></div>
+        <div class="form-group"><label>子供</label><input type="number" class="calc-trigger" id="child"></div>
+      </div>
+      <div class="form-group"><label>うち、キャンプ利用客</label><input type="number" class="calc-trigger" id="campUser"></div>
+
+      <p style="font-size: 0.8em; color: #666; border-bottom: 1px solid #ccc; padding-bottom: 5px; margin-top: 20px;">【売上入力】</p>
+      <div class="form-group"><label>サウナ売上 A (円)</label><input type="number" class="calc-trigger" id="salesA"></div>
+      <div class="form-group"><label>レンタル売上 B (円)</label><input type="number" class="calc-trigger" id="salesB"></div>
+      <div class="form-group"><label>フード&ドリンク売上 C (円)</label><input type="number" class="calc-trigger" id="salesC"></div>
+      <div class="form-group"><label>値引 D (円)</label><input type="number" class="calc-trigger" id="discountD"></div>
+
+      <p style="font-size: 0.8em; color: #666; border-bottom: 1px solid #ccc; padding-bottom: 5px; margin-top: 20px;">【計算結果】</p>
+      <div class="result-box" style="box-shadow: none; border: 1px solid #ccc;">
+        <div class="result-row"><span>全体売上 E (A+B+C-D)</span><span id="outE">0 円</span></div>
+        <div class="result-row"><span>入村料 F (対象者×400)</span><span id="outF">0 円</span></div>
+        <div class="result-row"><span>確定売上 G (E-F)</span><span id="outG">0 円</span></div>
+        <div class="result-row total"><span>ロイヤリティ H (G×10%)</span><span id="outH">0 円</span></div>
+      </div>
+    </div>
+    <!-- ▲ ここまで ▲ -->
+    <div class="action-row">
+      <button type="button" class="btn-save" onclick="saveSalesRecord()">💾 売上レポートを保存</button>
+      <button type="button" class="btn-secondary" onclick="loadLatestSalesReport()">🔄 保存済みを読み込む</button>
+    </div>
+    <div class="history-box">
+      <h3>最近の売上レポート</h3>
+      <div id="salesHistoryList" class="history-list"></div>
+    </div>
+    <button class="btn-pdf" onclick="generatePDF('export-sales', '売上日報')">📄 売上日報をPDFで出力</button>
+  </div>
+
+  <!-- タブナビゲーション -->
+  <div class="tabs">
+    <div class="tab active" onclick="switchTab('temp', event)">温度管理</div>
+    <div class="tab" onclick="switchTab('sales', event)">売上管理</div>
+  </div>
+
+  <script>
+    const TEMP_HISTORY_KEY = 'camp_temp_history';
+    const SALES_HISTORY_KEY = 'camp_sales_history';
+    let selectedTempId = null;
+    let selectedSalesId = null;
+
+    function readStorageList(key, fallback = []) {
+      try {
+        const raw = localStorage.getItem(key);
+        return raw ? JSON.parse(raw) : fallback;
+      } catch (error) {
+        console.error('保存データの読み込みに失敗しました:', error);
+        return fallback;
+      }
+    }
+
+    function writeStorageList(key, value) {
+      localStorage.setItem(key, JSON.stringify(value));
+    }
+
+    // ▼ Service Workerの登録 (PWA用)
+    if ('serviceWorker' in navigator) {
+      navigator.serviceWorker.register('./sw.js').catch(err => console.log(err));
+    }
+
+    // ▼ タブ切り替え
+    function switchTab(tabId, event) {
+      document.querySelectorAll('.content').forEach(el => el.classList.remove('active'));
+      document.querySelectorAll('.tab').forEach(el => el.classList.remove('active'));
+      document.getElementById(tabId).classList.add('active');
+      if (event && event.currentTarget) {
+        event.currentTarget.classList.add('active');
+      }
+    }
+
+    // ▼ 温度記録の保存・読み込み
+    function getTemperatureValues() {
+      return {
+        tentA: document.getElementById('tentA').value,
+        tentB: document.getElementById('tentB').value,
+        tentC: document.getElementById('tentC').value,
+        tentL: document.getElementById('tentL').value
+      };
+    }
+
+    function saveTemperatureRecord() {
+      const records = readStorageList(TEMP_HISTORY_KEY, []);
+      const now = new Date();
+      const record = {
+        id: selectedTempId || Date.now(),
+        savedAt: now.toISOString(),
+        values: getTemperatureValues()
+      };
+
+      const index = records.findIndex(item => item.id === record.id);
+      if (index >= 0) {
+        records[index] = record;
+      } else {
+        records.unshift(record);
+      }
+
+      writeStorageList(TEMP_HISTORY_KEY, records.slice(0, 10));
+      selectedTempId = record.id;
+      renderTemperatureHistory();
+    }
+
+    function renderTemperatureHistory() {
+      const list = document.getElementById('tempHistoryList');
+      const records = readStorageList(TEMP_HISTORY_KEY, []);
+
+      if (!records.length) {
+        list.innerHTML = '<div class="empty-note">保存された温度記録はありません。</div>';
+        return;
+      }
+
+      list.innerHTML = records.map(record => {
+        const date = new Date(record.savedAt).toLocaleString('ja-JP', { month: 'numeric', day: 'numeric', hour: '2-digit', minute: '2-digit' });
+        const values = Object.values(record.values).filter(value => value !== '').join(' / ');
+        const activeClass = record.id === selectedTempId ? ' active' : '';
+        return `<button type="button" class="history-item${activeClass}" data-temp-id="${record.id}"><small>${date}</small>${values || '値なし'} ℃</button>`;
+      }).join('');
+
+      list.querySelectorAll('.history-item').forEach(button => {
+        button.addEventListener('click', () => {
+          const id = Number(button.dataset.tempId);
+          loadTemperatureRecord(id);
+        });
+      });
+    }
+
+    function loadTemperatureRecord(id) {
+      const records = readStorageList(TEMP_HISTORY_KEY, []);
+      const record = records.find(item => item.id === id);
+      if (!record) return;
+
+      selectedTempId = id;
+      Object.entries(record.values).forEach(([key, value]) => {
+        const el = document.getElementById(key);
+        if (el) el.value = value;
+      });
+      renderTemperatureHistory();
+    }
+
+    function loadLatestTemperature() {
+      const records = readStorageList(TEMP_HISTORY_KEY, []);
+      if (!records.length) {
+        alert('保存済みの温度記録はありません。');
+        return;
+      }
+      loadTemperatureRecord(records[0].id);
+    }
+
+    // ▼ 売上記録の保存・読み込み
+    function getSalesValues() {
+      return {
+        man: document.getElementById('man').value,
+        woman: document.getElementById('woman').value,
+        child: document.getElementById('child').value,
+        campUser: document.getElementById('campUser').value,
+        salesA: document.getElementById('salesA').value,
+        salesB: document.getElementById('salesB').value,
+        salesC: document.getElementById('salesC').value,
+        discountD: document.getElementById('discountD').value
+      };
+    }
+
+    function saveSalesRecord() {
+      const records = readStorageList(SALES_HISTORY_KEY, []);
+      const now = new Date();
+      const record = {
+        id: selectedSalesId || Date.now(),
+        savedAt: now.toISOString(),
+        values: getSalesValues()
+      };
+
+      const index = records.findIndex(item => item.id === record.id);
+      if (index >= 0) {
+        records[index] = record;
+      } else {
+        records.unshift(record);
+      }
+
+      writeStorageList(SALES_HISTORY_KEY, records.slice(0, 10));
+      selectedSalesId = record.id;
+      renderSalesHistory();
+    }
+
+    function renderSalesHistory() {
+      const list = document.getElementById('salesHistoryList');
+      const records = readStorageList(SALES_HISTORY_KEY, []);
+
+      if (!records.length) {
+        list.innerHTML = '<div class="empty-note">保存された売上レポートはありません。</div>';
+        return;
+      }
+
+      list.innerHTML = records.map(record => {
+        const date = new Date(record.savedAt).toLocaleString('ja-JP', { month: 'numeric', day: 'numeric', hour: '2-digit', minute: '2-digit' });
+        const values = `男${record.values.man || 0} / 女${record.values.woman || 0} / 子${record.values.child || 0}`;
+        const activeClass = record.id === selectedSalesId ? ' active' : '';
+        return `<button type="button" class="history-item${activeClass}" data-sales-id="${record.id}"><small>${date}</small>${values}</button>`;
+      }).join('');
+
+      list.querySelectorAll('.history-item').forEach(button => {
+        button.addEventListener('click', () => {
+          const id = Number(button.dataset.salesId);
+          loadSalesRecord(id);
+        });
+      });
+    }
+
+    function loadSalesRecord(id) {
+      const records = readStorageList(SALES_HISTORY_KEY, []);
+      const record = records.find(item => item.id === id);
+      if (!record) return;
+
+      selectedSalesId = id;
+      Object.entries(record.values).forEach(([key, value]) => {
+        const el = document.getElementById(key);
+        if (el) el.value = value;
+      });
+      calculate();
+      renderSalesHistory();
+    }
+
+    function loadLatestSalesReport() {
+      const records = readStorageList(SALES_HISTORY_KEY, []);
+      if (!records.length) {
+        alert('保存済みの売上レポートはありません。');
+        return;
+      }
+      loadSalesRecord(records[0].id);
+    }
+
+    // ▼ 売上自動計算
+    function calculate() {
+      const getVal = (id) => Number(document.getElementById(id).value) || 0;
+      const totalPeople = getVal('man') + getVal('woman') + getVal('child');
+      const targetPeople = totalPeople - getVal('campUser'); 
+      const totalSalesE = getVal('salesA') + getVal('salesB') + getVal('salesC') - getVal('discountD');
+      const entranceFeeF = targetPeople * 400;
+      const confirmedSalesG = totalSalesE - entranceFeeF;
+      const royaltyH = Math.floor(confirmedSalesG * 0.1);
+
+      document.getElementById('outE').textContent = totalSalesE.toLocaleString() + ' 円';
+      document.getElementById('outF').textContent = entranceFeeF.toLocaleString() + ' 円';
+      document.getElementById('outG').textContent = confirmedSalesG.toLocaleString() + ' 円';
+      document.getElementById('outH').textContent = royaltyH.toLocaleString() + ' 円';
+    }
+
+    document.querySelectorAll('.calc-trigger').forEach(input => {
+      input.addEventListener('input', calculate);
+    });
+
+    // 保存済みの最近のデータを初期表示
+    renderTemperatureHistory();
+    renderSalesHistory();
+
+    // ▼ PDF出力機能
+    function generatePDF(elementId, prefix) {
+      // 本日の日付を取得 (例: 2026-08-04)
+      const dateStr = new Date().toISOString().split('T')[0];
+      const fileName = `${prefix}_${dateStr}.pdf`;
+
+      const element = document.getElementById(elementId);
+      
+      // PDFのオプション設定
+      const opt = {
+        margin:       10, // 余白(mm)
+        filename:     fileName,
+        image:        { type: 'jpeg', quality: 0.98 },
+        html2canvas:  { scale: 2, useCORS: true }, // 画質を上げるためにscaleを2に
+        jsPDF:        { unit: 'mm', format: 'a4', orientation: 'portrait' }
+      };
+
+      // html2pdfを実行
+      html2pdf().set(opt).from(element).save();
+    }
+  </script>
+</body>
+</html>
