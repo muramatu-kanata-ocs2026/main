@@ -33,9 +33,13 @@
     .history-box { background: #fff; border-radius: 8px; margin-top: 18px; padding: 12px; box-shadow: 0 2px 4px rgba(0,0,0,0.08); }
     .history-box h3 { margin: 0 0 10px; font-size: 1rem; }
     .history-list { display: flex; flex-direction: column; gap: 8px; }
+    .history-row { display: flex; gap: 8px; align-items: stretch; }
     .history-item { width: 100%; text-align: left; border: 1px solid #dfe3ea; background: #f9f9fb; border-radius: 6px; padding: 10px; font-size: 0.9em; color: #333; }
     .history-item.active { border-color: #4CAF50; background: #edf9ee; }
     .history-item small { display: block; color: #666; margin-bottom: 4px; }
+    .history-actions { display: flex; gap: 6px; }
+    .history-btn { border: 1px solid #dfe3ea; background: #fff; border-radius: 6px; padding: 0 10px; font-size: 16px; }
+    .edit-note { font-size: 0.85em; color: #2e7d32; margin-top: 8px; min-height: 1.2em; }
     .empty-note { color: #666; font-size: 0.9em; padding: 10px 0; }
     
     /* PDF出力領域の背景を白にする（見栄え調整） */
@@ -49,6 +53,7 @@
     <!-- ▼ ここからPDF化される範囲 ▼ -->
     <div id="export-temp" class="export-area">
       <h2>温度管理表</h2>
+      <div class="form-group"><label>保存日時</label><input type="datetime-local" id="tempSavedAt"></div>
       <div class="form-group"><label>テントA (℃)</label><input type="number" id="tentA"></div>
       <div class="form-group"><label>テントB (℃)</label><input type="number" id="tentB"></div>
       <div class="form-group"><label>テントC (℃)</label><input type="number" id="tentC"></div>
@@ -59,6 +64,7 @@
       <button type="button" class="btn-save" onclick="saveTemperatureRecord()">💾 温度を保存</button>
       <button type="button" class="btn-secondary" onclick="loadLatestTemperature()">🔄 保存済みを読み込む</button>
     </div>
+    <div id="tempEditNote" class="edit-note"></div>
     <div class="history-box">
       <h3>最近の温度記録</h3>
       <div id="tempHistoryList" class="history-list"></div>
@@ -71,6 +77,7 @@
     <!-- ▼ ここからPDF化される範囲 ▼ -->
     <div id="export-sales" class="export-area">
       <h2>売上日報</h2>
+      <div class="form-group"><label>保存日時</label><input type="datetime-local" id="salesSavedAt"></div>
       <p style="font-size: 0.8em; color: #666; border-bottom: 1px solid #ccc; padding-bottom: 5px;">【客数入力】</p>
       <div style="display: flex; gap: 10px;">
         <div class="form-group"><label>男</label><input type="number" class="calc-trigger" id="man"></div>
@@ -98,6 +105,7 @@
       <button type="button" class="btn-save" onclick="saveSalesRecord()">💾 売上レポートを保存</button>
       <button type="button" class="btn-secondary" onclick="loadLatestSalesReport()">🔄 保存済みを読み込む</button>
     </div>
+    <div id="salesEditNote" class="edit-note"></div>
     <div class="history-box">
       <h3>最近の売上レポート</h3>
       <div id="salesHistoryList" class="history-list"></div>
@@ -131,6 +139,26 @@
       localStorage.setItem(key, JSON.stringify(value));
     }
 
+    function getSavedAtValue(inputId) {
+      const inputValue = document.getElementById(inputId).value;
+      const parsed = inputValue ? new Date(inputValue) : new Date();
+      return Number.isNaN(parsed.getTime()) ? new Date().toISOString() : parsed.toISOString();
+    }
+
+    function toDateTimeLocal(isoString) {
+      if (!isoString) return '';
+      const date = new Date(isoString);
+      if (Number.isNaN(date.getTime())) return '';
+      const local = new Date(date.getTime() - (date.getTimezoneOffset() * 60000));
+      return local.toISOString().slice(0, 16);
+    }
+
+    function showEditNote(targetId, record) {
+      const target = document.getElementById(targetId);
+      if (!target) return;
+      target.textContent = record ? `編集中です: ${new Date(record.savedAt).toLocaleString('ja-JP')}` : '';
+    }
+
     // ▼ Service Workerの登録 (PWA用)
     if ('serviceWorker' in navigator) {
       navigator.serviceWorker.register('./sw.js').catch(err => console.log(err));
@@ -158,10 +186,11 @@
 
     function saveTemperatureRecord() {
       const records = readStorageList(TEMP_HISTORY_KEY, []);
-      const now = new Date();
+      const isEditing = selectedTempId !== null;
+      const recordId = isEditing ? selectedTempId : Date.now();
       const record = {
-        id: selectedTempId || Date.now(),
-        savedAt: now.toISOString(),
+        id: recordId,
+        savedAt: getSavedAtValue('tempSavedAt'),
         values: getTemperatureValues()
       };
 
@@ -173,8 +202,12 @@
       }
 
       writeStorageList(TEMP_HISTORY_KEY, records.slice(0, 10));
-      selectedTempId = record.id;
+      selectedTempId = isEditing ? record.id : null;
       renderTemperatureHistory();
+      showEditNote('tempEditNote', isEditing ? record : null);
+      if (!isEditing) {
+        document.getElementById('tempSavedAt').value = toDateTimeLocal(new Date().toISOString());
+      }
     }
 
     function renderTemperatureHistory() {
@@ -190,13 +223,25 @@
         const date = new Date(record.savedAt).toLocaleString('ja-JP', { month: 'numeric', day: 'numeric', hour: '2-digit', minute: '2-digit' });
         const values = Object.values(record.values).filter(value => value !== '').join(' / ');
         const activeClass = record.id === selectedTempId ? ' active' : '';
-        return `<button type="button" class="history-item${activeClass}" data-temp-id="${record.id}"><small>${date}</small>${values || '値なし'} ℃</button>`;
+        return `<div class="history-row"><button type="button" class="history-item${activeClass}" data-temp-id="${record.id}"><small>${date}</small>${values || '値なし'} ℃</button><div class="history-actions"><button type="button" class="history-btn" data-temp-edit-id="${record.id}" aria-label="温度記録を編集">✏️</button><button type="button" class="history-btn" data-temp-delete-id="${record.id}" aria-label="温度記録を削除">🗑️</button></div></div>`;
       }).join('');
 
       list.querySelectorAll('.history-item').forEach(button => {
         button.addEventListener('click', () => {
           const id = Number(button.dataset.tempId);
           loadTemperatureRecord(id);
+        });
+      });
+      list.querySelectorAll('[data-temp-edit-id]').forEach(button => {
+        button.addEventListener('click', () => {
+          const id = Number(button.dataset.tempEditId);
+          loadTemperatureRecord(id);
+        });
+      });
+      list.querySelectorAll('[data-temp-delete-id]').forEach(button => {
+        button.addEventListener('click', () => {
+          const id = Number(button.dataset.tempDeleteId);
+          deleteTemperatureRecord(id);
         });
       });
     }
@@ -211,6 +256,20 @@
         const el = document.getElementById(key);
         if (el) el.value = value;
       });
+      document.getElementById('tempSavedAt').value = toDateTimeLocal(record.savedAt);
+      renderTemperatureHistory();
+      showEditNote('tempEditNote', record);
+    }
+
+    function deleteTemperatureRecord(id) {
+      if (!confirm('この温度記録を削除しますか？')) return;
+      const records = readStorageList(TEMP_HISTORY_KEY, []);
+      const nextRecords = records.filter(item => item.id !== id);
+      writeStorageList(TEMP_HISTORY_KEY, nextRecords);
+      if (selectedTempId === id) {
+        selectedTempId = null;
+        showEditNote('tempEditNote', null);
+      }
       renderTemperatureHistory();
     }
 
@@ -239,10 +298,11 @@
 
     function saveSalesRecord() {
       const records = readStorageList(SALES_HISTORY_KEY, []);
-      const now = new Date();
+      const isEditing = selectedSalesId !== null;
+      const recordId = isEditing ? selectedSalesId : Date.now();
       const record = {
-        id: selectedSalesId || Date.now(),
-        savedAt: now.toISOString(),
+        id: recordId,
+        savedAt: getSavedAtValue('salesSavedAt'),
         values: getSalesValues()
       };
 
@@ -254,8 +314,12 @@
       }
 
       writeStorageList(SALES_HISTORY_KEY, records.slice(0, 10));
-      selectedSalesId = record.id;
+      selectedSalesId = isEditing ? record.id : null;
       renderSalesHistory();
+      showEditNote('salesEditNote', isEditing ? record : null);
+      if (!isEditing) {
+        document.getElementById('salesSavedAt').value = toDateTimeLocal(new Date().toISOString());
+      }
     }
 
     function renderSalesHistory() {
@@ -271,13 +335,25 @@
         const date = new Date(record.savedAt).toLocaleString('ja-JP', { month: 'numeric', day: 'numeric', hour: '2-digit', minute: '2-digit' });
         const values = `男${record.values.man || 0} / 女${record.values.woman || 0} / 子${record.values.child || 0}`;
         const activeClass = record.id === selectedSalesId ? ' active' : '';
-        return `<button type="button" class="history-item${activeClass}" data-sales-id="${record.id}"><small>${date}</small>${values}</button>`;
+        return `<div class="history-row"><button type="button" class="history-item${activeClass}" data-sales-id="${record.id}"><small>${date}</small>${values}</button><div class="history-actions"><button type="button" class="history-btn" data-sales-edit-id="${record.id}" aria-label="売上レポートを編集">✏️</button><button type="button" class="history-btn" data-sales-delete-id="${record.id}" aria-label="売上レポートを削除">🗑️</button></div></div>`;
       }).join('');
 
       list.querySelectorAll('.history-item').forEach(button => {
         button.addEventListener('click', () => {
           const id = Number(button.dataset.salesId);
           loadSalesRecord(id);
+        });
+      });
+      list.querySelectorAll('[data-sales-edit-id]').forEach(button => {
+        button.addEventListener('click', () => {
+          const id = Number(button.dataset.salesEditId);
+          loadSalesRecord(id);
+        });
+      });
+      list.querySelectorAll('[data-sales-delete-id]').forEach(button => {
+        button.addEventListener('click', () => {
+          const id = Number(button.dataset.salesDeleteId);
+          deleteSalesRecord(id);
         });
       });
     }
@@ -292,7 +368,21 @@
         const el = document.getElementById(key);
         if (el) el.value = value;
       });
+      document.getElementById('salesSavedAt').value = toDateTimeLocal(record.savedAt);
       calculate();
+      renderSalesHistory();
+      showEditNote('salesEditNote', record);
+    }
+
+    function deleteSalesRecord(id) {
+      if (!confirm('この売上レポートを削除しますか？')) return;
+      const records = readStorageList(SALES_HISTORY_KEY, []);
+      const nextRecords = records.filter(item => item.id !== id);
+      writeStorageList(SALES_HISTORY_KEY, nextRecords);
+      if (selectedSalesId === id) {
+        selectedSalesId = null;
+        showEditNote('salesEditNote', null);
+      }
       renderSalesHistory();
     }
 
@@ -326,6 +416,8 @@
     });
 
     // 保存済みの最近のデータを初期表示
+    document.getElementById('tempSavedAt').value = toDateTimeLocal(new Date().toISOString());
+    document.getElementById('salesSavedAt').value = toDateTimeLocal(new Date().toISOString());
     renderTemperatureHistory();
     renderSalesHistory();
 
